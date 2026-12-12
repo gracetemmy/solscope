@@ -3,7 +3,7 @@
 **Solana token intelligence & liquidity sustainability analytics**, built on CoinGecko on-chain data.
 Submission for the CoinGecko *Long Tail: Analytics, Data & Media* track, built during the hackathon in December 2026.
 
-**[Powered by CoinGecko API](https://www.coingecko.com/en/api/)**
+**Live site: https://solscope-phi.vercel.app** · [Powered by CoinGecko API](https://www.coingecko.com/en/api/)
 
 ![Market overview](docs/screenshots/overview.png)
 
@@ -161,7 +161,8 @@ Solana mainnet RPC ─────┘  (live + backfill)    └─ FastAPI (/api
 
 **Hosted site.** Vercel functions cannot run a continuous collector, so the hosted copy serves a frozen export of the
 database. Every page says so and gives the export time. The SOL price, token lookups, token charts and Solana verification are still
-live. To deploy your own: `python -m scripts.export_demo_db`, then `vercel deploy`, with `COINGECKO_API_KEY` and
+live. `python -m scripts.publish_site` refreshes it.
+To deploy your own: `python -m scripts.export_demo_db`, then `vercel deploy`, with `COINGECKO_API_KEY` and
 `COINGECKO_API_TIER` set as server-side environment variables.
 
 `backend/services` (API clients, collector, backfill, verification) · `backend/analytics` (dataset, features, models,

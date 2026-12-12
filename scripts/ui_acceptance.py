@@ -80,7 +80,7 @@ def run(base: str, shots: Path | None) -> int:
         # ------------------------------------------------------------ 8. metric cards lead to analytical views
         page.locator(".ktile", has_text="Median liquidity").click()
         page.wait_for_url("**/explorer?**")
-        check("metric card opens filtered explorer", "sort=reserve_usd" in page.url and "cluster=" in page.url, page.url.split("8000")[1])
+        check("metric card opens filtered explorer", "sort=reserve_usd" in page.url and "cluster=" in page.url, page.url.removeprefix(base))
         page.goto(base + "/")
         page.locator(".ktile", has_text="New pools").click()
         check("metric card opens detail drawer", page.locator(".drawer").is_visible(), "live discovery drawer")
@@ -114,7 +114,7 @@ def run(base: str, shots: Path | None) -> int:
         check("explorer search returns relevant rows", "luck" in txt, f"{page.locator('.mtable tbody tr').count()} rows")
         page.locator(".mtable tbody tr").first.click()
         page.wait_for_url("**/token/**")
-        check("token row opens its profile", "/token/" in page.url, page.url.split("8000")[1])
+        check("token row opens its profile", "/token/" in page.url, page.url.removeprefix(base))
 
         # ------------------------------------------------------------ 6. global search dropdown
         page.goto(base + "/")
@@ -247,7 +247,7 @@ def run(base: str, shots: Path | None) -> int:
         if hit:
             page.mouse.click(cb["x"] + cb["width"] * hit[0], cb["y"] + cb["height"] * hit[1])
             page.wait_for_timeout(1500)
-            check("cluster point click opens the token", "/token/" in page.url, page.url.split("8000")[1][:70])
+            check("cluster point click opens the token", "/token/" in page.url, page.url.removeprefix(base)[:70])
         page.goto(base + "/fingerprints")
         page.locator("input[aria-label='Highlight a token']").fill("TOT")
         try:
