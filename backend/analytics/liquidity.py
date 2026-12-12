@@ -27,7 +27,18 @@ MIN_BASE_USD = 1000.0
 EVENT_RETENTION = 0.5
 HORIZONS_H = (6, 24, 168)
 H_TOLERANCE = {6: 1.5, 24: 4.0, 168: 24.0}  # hours a snapshot may fall short of the horizon
-LAUNCHPAD_DEXES = {"pump-fun", "meteora-dbc", "raydium-launchlab"}
+# bonding-curve venues: their liquidity moves to an AMM pool when the token graduates
+LAUNCHPAD_DEXES = {"pump-fun", "meteora-dbc", "raydium-launchlab", "bags-fm", "letsbonk-fun", "stonkfun"}
+
+
+def split_graduations(events: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """(real falls, graduations) from liquidity falls with columns observed_at, dex_id, graduated_at.
+
+    A fall in a bonding-curve pool seen at or after its token's graduation is the liquidity moving to the new pool,
+    not a withdrawal. The same fall in an ordinary AMM pool is never excused."""
+    moved = (events.dex_id.isin(LAUNCHPAD_DEXES) & events.graduated_at.notna()
+             & (events.observed_at >= events.graduated_at))
+    return events[~moved], events[moved]
 
 
 def retention(liquidity_t: float, initial: float) -> float | None:

@@ -9,11 +9,11 @@ const TFS = ["1h", "24h", "7d", "14d", "30d", "90d", "1y", "all"] as const;
 type TF = typeof TFS[number];
 const TF_HOURS: Record<string, number> = { "1h": 1, "24h": 24, "7d": 168, "14d": 336, "30d": 720, "90d": 2160, "1y": 8760 };
 
-export default function MarketChart({ address, market, height = 420, defaultTf = "7d", compact = false }: {
-  address: string; market: Any | null; height?: number; defaultTf?: TF; compact?: boolean;
+export default function MarketChart({ address, market, height = 420, defaultTf = "7d", defaultMetric = "price", compact = false }: {
+  address: string; market: Any | null; height?: number; defaultTf?: TF; defaultMetric?: Metric; compact?: boolean;
 }) {
   const [tf, setTf] = useState<TF>(defaultTf);
-  const [metric, setMetric] = useState<Metric>("price");
+  const [metric, setMetric] = useState<Metric>(defaultMetric);
   const [kind, setKind] = useState<Kind>("area");
   const reset = useRef<() => void>(() => {});
   const { data, error, loading } = useApi<Any>(metric === "liquidity" ? null : `/api/token/${address}/chart?tf=${tf}`);
@@ -35,7 +35,7 @@ export default function MarketChart({ address, market, height = 420, defaultTf =
     const s = (market?.liquidity_series ?? []) as Any[];
     const span = tf === "all" ? Infinity : TF_HOURS[tf] * 3600;
     const now = Date.now() / 1000;
-    return s.filter((p) => p.reserve_usd != null && now - p.t <= span).map((p) => ({ t: p.t, v: p.reserve_usd }));
+    return s.filter((p) => p.reserve_usd != null && !p.superseded && now - p.t <= span).map((p) => ({ t: p.t, v: p.reserve_usd }));
   }, [market, tf]);
 
   const candles: Candle[] = data?.candles ?? NO_CANDLES;

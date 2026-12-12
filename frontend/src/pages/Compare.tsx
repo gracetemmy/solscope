@@ -90,7 +90,7 @@ export default function Compare() {
             <label><span>Window</span><Segmented size="sm" value={win as "6" | "24" | "168" | ""} onChange={setWin} options={WIN.map(([v, l]) => ({ value: v, label: l }))} /></label>
             <label><span>Price scale</span><Segmented size="sm" value={scale} onChange={setScale} options={[{ value: "log", label: "Log" }, { value: "value", label: "Linear" }]} /></label>
           </div>
-          <div className="grid g2">
+          <div className="grid g2" style={{ alignItems: "start" }}>
             <Card title={<>Indexed price since launch <Tag k="cg">CoinGecko OHLCV</Tag></>} sub="15-minute closes divided by each token's first close × 100.">
               {priceOpt ? <EChart option={priceOpt} height={320} /> : <Skeleton h={320} />}
             </Card>
@@ -112,7 +112,7 @@ export default function Compare() {
                   <tr><td className="small">Behaviour group</td>{toks.map((t, i) => <td key={i} className="r small">{t.fingerprint?.cluster_label ?? "—"}</td>)}</tr>
                   <tr><td className="small">Assessment score</td>{rowsBy((t) => (t.assessment ? Math.round(t.assessment.score) : "—"))}</tr>
                   {Object.keys(DIM_NAMES).map((k) => <tr key={k}><td className="small muted">· {DIM_NAMES[k]}</td>{rowsBy((t) => { const p = t.assessment?.dimensions?.[k]?.percentile; return p == null ? "—" : Math.round(p); })}</tr>)}
-                  <tr><td className="small">Active life</td>{rowsBy((t) => hours(t.survival?.duration_h))}</tr>
+                  <tr><td className="small">Active life</td>{rowsBy((t) => hours((t.survival?.activity_so_far ?? t.survival)?.duration_h ?? t.survival?.activity_so_far?.active_hours))}</tr>
                   <tr><td className="small">Similar launches that stopped</td>{rowsBy((t) => pct(t.fingerprint?.neighbour_outcomes?.dormant_share))}</tr>
                   {["log_volume", "active_share", "max_drawdown", "volatility"].map((k) => <tr key={k}><td className="small">{FEATURE_NAMES[k]}</td>{rowsBy((t) => num(t.features?.["6h"]?.[k], 3))}</tr>)}
                   <tr><td className="small">First-6h volume</td>{rowsBy((t) => usd(t.features?.["6h"]?.total_volume_usd))}</tr>

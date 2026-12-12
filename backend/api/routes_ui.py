@@ -19,9 +19,10 @@ from fastapi import APIRouter, HTTPException, Query
 from sqlalchemy import text
 
 from backend.analytics.dataset import stitch
+from backend.analytics.liquidity import split_graduations
 from backend.analytics.pipeline import SUMMARY_PATH
 from backend.analytics.profile import bundle, find_launch
-from backend.api.routes import _records, _row, _summary, launches_df
+from backend.api.routes import _records, _row, _summary, launches_df, token as token_profile
 from backend.config import get_settings
 from backend.database.session import data_now, get_engine, session, utcnow
 from backend.services.coingecko import CoinGeckoOnchain
@@ -90,7 +91,28 @@ def _snapshots(bucket: int) -> pd.DataFrame:
 
 @lru_cache(maxsize=2)
 def _market_table(mtime: float, bucket: int) -> pd.DataFrame:
-    df = launches_df().copy()
+    """Analysed launches (the research cohort) with their latest snapshot."""
+    return _with_snapshots(launches_df().copy())
+
+
+@lru_cache(maxsize=2)
+def _panel_table(mtime: float, bucket: int) -> pd.DataFrame:
+    """Live-panel launches with their latest snapshot. Behaviour columns are null: those are computed per token on
+    request, not in bulk, so the table never shows a value that was not calculated."""
+    base = launches_df()
+    p = pd.read_sql(text("""
+        SELECT p.id AS pool_id, p.address AS pool_address, p.name, p.dex_id, p.token_address,
+               p.pool_created_at AS created_at, p.discovery_source
+        FROM pools p
+        WHERE p.monitor_status = 'monitored' AND p.discovery_source = 'new_pools'"""), get_engine(), parse_dates=["created_at"])
+    names = pd.read_sql(text("SELECT address AS token_address, symbol, name AS token_name FROM tokens"), get_engine())
+    p = p.merge(names.drop_duplicates("token_address"), on="token_address", how="left")  # faster than an unindexed SQL join
+    p = p[~p.pool_id.isin(base.pool_id)].drop_duplicates("pool_id").reindex(columns=base.columns)
+    p["cohort"] = "live_panel"
+    return _with_snapshots(p)
+
+
+def _with_snapshots(df: pd.DataFrame) -> pd.DataFrame:
     with session() as s:
         mig = pd.DataFrame(s.execute(text("""
             SELECT l.id AS pool_id, m.id AS mig_pool_id FROM pools l
@@ -136,6 +158,28 @@ def market_table() -> pd.DataFrame:
         raise HTTPException(503, "This database has no analysed launches yet. Run `python -m scripts.backfill_history "
                                  "--launches 200`, then `python -m scripts.run_analysis`.")
     return _market_table(_summary_mtime(), _minute_bucket())
+
+
+def all_tokens_table() -> pd.DataFrame:
+    """Research cohort + live panel, for browsing, search and comparison. Cohort statistics use market_table()."""
+    full = market_table()  # raises a helpful 503 on an empty database
+    return _all_tokens(_summary_mtime(), _minute_bucket()) if len(full) else full
+
+
+@lru_cache(maxsize=2)
+def _all_tokens(mtime: float, bucket: int) -> pd.DataFrame:
+    full, panel = _market_table(mtime, bucket), _panel_table(mtime, bucket)
+    if panel.empty:
+        return full
+    recs = full.to_dict("list")
+    for c in full.columns:
+        recs[c] += panel[c].tolist()
+    out = pd.DataFrame(recs)
+    for c in ("created_at", "observed_at"):
+        out[c] = pd.to_datetime(out[c])
+    for c in TABLE_SORTS - {"created_at", "symbol"}:
+        out[c] = pd.to_numeric(out[c], errors="coerce")
+    return out
 
 
 def apply_filters(df: pd.DataFrame, *, search=None, cluster=None, cohort=None, dex=None, liq_min=None, liq_max=None,
@@ -206,7 +250,8 @@ def market(search: str | None = None, cluster: str | None = None, cohort: str | 
            age_min_h: float | None = None, age_max_h: float | None = None, anomaly: str | None = None,
            tokens: str | None = None, sort: str = "created_at", desc: bool = True,
            page: int = Query(1, ge=1), size: int = Query(25, ge=5, le=200)):
-    df = apply_filters(market_table(), search=search, cluster=cluster, cohort=cohort, dex=dex, liq_min=liq_min,
+    full = all_tokens_table()
+    df = apply_filters(full, search=search, cluster=cluster, cohort=cohort, dex=dex, liq_min=liq_min,
                        liq_max=liq_max, vol_min=vol_min, age_min_h=age_min_h, age_max_h=age_max_h, anomaly=anomaly,
                        tokens=tokens)
     if sort not in TABLE_SORTS:
@@ -219,12 +264,12 @@ def market(search: str | None = None, cluster: str | None = None, cohort: str | 
     rows = _records(pg.drop(columns=["mig_pool_id"], errors="ignore"))
     for r in rows:
         r["spark"] = sp.get(r["pool_id"], [])
-    full = market_table()
     return {"total": total, "page": page, "size": size, "rows": rows,
             "facets": {"clusters": sorted(full.cluster_label.dropna().unique().tolist()),
                        "dex": full.dex_id.value_counts().head(12).index.tolist()},
             "snapshot_note": "Price, liquidity, FDV, 24h volume and 24h change are the latest CoinGecko pool snapshot "
-                             "SOLSCOPE stored for each launch (see observed_at). Sparklines are stored 15-minute closes."}
+                             "SOLSCOPE stored for each launch (see observed_at). Sparklines are stored 15-minute closes. "
+                             "Live-panel launches have no stored candles: open one to analyse its behaviour."}
 
 
 # ------------------------------------------------------------------------------------------- filtered cohort overview
@@ -285,7 +330,7 @@ def cohort(cluster: str | None = None, cohort: str | None = None, dex: str | Non
     hist, _ = np.histogram(np.log10(ev.clip(lower=1)), bins=bins)
     per_day = (df.assign(day=df.created_at.dt.strftime("%Y-%m-%d")).groupby(["day"]).size().reset_index(name="n"))
     clusters = (df.groupby("cluster_label", dropna=True)
-                .agg(n=("pool_id", "size"), dormant_share=("event_observed", "mean"),
+                .agg(n=("pool_id", "size"), cluster_id=("cluster_id", "first"), dormant_share=("event_observed", "mean"),
                      median_active_hours=("duration_hours", "median"), median_liquidity=("reserve_usd", "median"),
                      median_early_volume=("early_volume_usd", "median")).reset_index())
     with session() as s:
@@ -387,6 +432,7 @@ def _resolve(address: str) -> dict:
                             {"t": p.token_address}).first()
         return {"mint": p.token_address, "launch_pool": p.address, "launch_pool_id": p.id,
                 "mig_pool": mig[1] if mig else None, "mig_pool_id": mig[0] if mig else None,
+                "graduated_at": pd.Timestamp(mig[2]) if mig and mig[2] else None,
                 "created_at": pd.Timestamp(p.pool_created_at), "in_db": True}
 
     def live():
@@ -516,8 +562,10 @@ def _liquidity_series(r: dict) -> list[dict]:
         rows = s.execute(text(f"""SELECT pool_id, observed_at, reserve_usd, volume_h24, base_token_price_usd AS price
                                   FROM market_observations WHERE pool_id IN ({','.join(map(str, ids))})
                                   AND reserve_usd IS NOT NULL ORDER BY observed_at""")).mappings().all()
+    grad = r.get("graduated_at")  # from here on the migration pool holds the liquidity
     return [{"t": int(pd.Timestamp(x["observed_at"]).timestamp()), "pool": "migration" if x["pool_id"] == r.get("mig_pool_id")
-             else "launch", "reserve_usd": x["reserve_usd"], "volume_h24": x["volume_h24"], "price": x["price"]} for x in rows]
+             else "launch", "superseded": bool(grad is not None and x["pool_id"] == r["launch_pool_id"]
+                                               and pd.Timestamp(x["observed_at"]) >= grad), "reserve_usd": x["reserve_usd"], "volume_h24": x["volume_h24"], "price": x["price"]} for x in rows]
 
 
 @router.get("/token/{address}/market")
@@ -542,7 +590,7 @@ def token_market(address: str):
                 "price_usd": to.get("price_usd") or o.get("base_token_price_usd"),
                 "fdv_usd": to.get("fdv_usd"), "market_cap_usd": to.get("market_cap_usd"),
                 "total_supply": _f(ta.get("normalized_total_supply")),
-                "reserve_usd": to.get("total_reserve_usd") or sum((p["reserve_usd"] or 0) for p in pools) or None,
+                "reserve_usd": sum((p["reserve_usd"] or 0) for p in pools) or to.get("total_reserve_usd"),
                 "volume": {w: o.get(f"volume_{w}") for w in ("m5", "h1", "h6", "h24")},
                 "price_change": {w: o.get(f"price_change_{w}") for w in ("m5", "h1", "h6", "h24")},
                 "txns": {w: {k: o.get(f"{k}_{w}") for k in ("buys", "sells", "buyers", "sellers")} for w in ("m5", "h1", "h24")},
@@ -612,6 +660,32 @@ def _radar_ref(mtime: float, bucket: int) -> pd.DataFrame:
     return ref
 
 
+def _radar_live(address: str, ref: pd.DataFrame) -> dict:
+    """Percentile-rank a token that is outside the stored cohort against it, from its own first-6h features."""
+    try:
+        p = token_profile(address)
+    except HTTPException as e:
+        return {"address": address, "error": str(e.detail)}
+    f6 = p["features"].get("6h")
+    if not f6:
+        return {"address": address, "error": p["analysis"]["reason"] or "No first-6h analysis for this token."}
+    vol = _f(f6.get("total_volume_usd")) or 0.0
+    if vol < 100:
+        return {"address": address, "error": f"This token traded ${vol:,.0f} in its first 6 hours. The radar needs at least $100."}
+    try:
+        reserve = token_market(address).get("reserve_usd")
+    except HTTPException:
+        reserve = None
+    vals = {}
+    for key, _, col, inv, _ in RADAR_AXES:
+        v = _f({"early_volume_usd": vol, "reserve_usd": reserve}.get(col, f6.get(col)))
+        base = ref[col].dropna()
+        pctl = None if v is None or base.empty else float((base <= v).mean())
+        vals[key] = None if pctl is None else (1 - pctl if inv else pctl) * 100
+    return {"address": p["token"]["address"], "symbol": p["token"]["symbol"],
+            "cluster_label": p["fingerprint"].get("cluster_label"), "values": vals}
+
+
 @router.get("/radar")
 def radar(ids: str = ""):
     ref = _radar_ref(_summary_mtime(), _minute_bucket(5))
@@ -620,7 +694,7 @@ def radar(ids: str = ""):
     for a in [x.strip() for x in ids.split(",") if x.strip()][:6]:
         row = ref[(ref.token_address == a) | (ref.pool_address == a)]
         if row.empty:
-            out.append({"address": a, "error": "Not in the active first-6h cohort (needs ≥ $100 early volume)"})
+            out.append(_radar_live(a, ref))
             continue
         r = row.iloc[0]
         out.append({"address": r.token_address, "symbol": r.symbol, "cluster_label": r.cluster_label,
@@ -689,24 +763,30 @@ def cluster_detail(cid: int):
 # ------------------------------------------------------------------------------------------- liquidity analytics
 def liquidity_events(threshold: float = 0.5, min_base: float = 1000, within_h: float | None = None,
                      pool: str | None = None) -> dict:
-    q = """SELECT m.pool_id, m.observed_at, m.reserve_usd, p.address, p.name, p.token_address
+    q = """SELECT m.pool_id, m.observed_at, m.reserve_usd, p.address, p.name, p.token_address, p.dex_id,
+                  (SELECT MIN(g.pool_created_at) FROM pools g WHERE g.token_address = p.token_address
+                   AND g.discovery_source = 'launchpad_migration') AS graduated_at
            FROM market_observations m JOIN pools p ON p.id = m.pool_id
            WHERE m.reserve_usd IS NOT NULL AND p.discovery_source != 'megafilter_backfill'"""
     params: dict = {}
     if pool:
         q += " AND (p.address = :p OR p.token_address = :p)"
         params["p"] = pool
-    df = pd.read_sql(text(q + " ORDER BY m.pool_id, m.observed_at"), get_engine(), params=params, parse_dates=["observed_at"])
+    df = pd.read_sql(text(q + " ORDER BY m.pool_id, m.observed_at"), get_engine(), params=params,
+                     parse_dates=["observed_at", "graduated_at"])
     if within_h:
         df = df[df.observed_at >= pd.Timestamp(data_now()) - pd.Timedelta(hours=within_h)]
     df["prev"] = df.groupby("pool_id").reserve_usd.shift()
     df["prev_ts"] = df.groupby("pool_id").observed_at.shift()
     df["chg"] = df.reserve_usd / df.prev - 1
-    ev = df[(df.prev >= min_base) & (df.chg <= -threshold)]
+    real, moved = split_graduations(df)  # a graduated curve's emptying is a migration, not a withdrawal
+    fell = (df.prev >= min_base) & (df.chg <= -threshold)
+    ev = real[fell.loc[real.index]]
     return {"events": [{"pool_address": r.address, "name": r.name, "token_address": r.token_address,
                         "from_ts": str(r.prev_ts), "ts": str(r.observed_at), "before_usd": _f(r.prev),
                         "after_usd": _f(r.reserve_usd), "change": _f(r.chg)} for r in ev.itertuples()],
-            "changes": df.dropna(subset=["chg"])}
+            "graduations_excluded": int(fell.loc[moved.index].sum()),
+            "changes": real.dropna(subset=["chg"])}
 
 
 @router.get("/liquidity")
@@ -751,7 +831,7 @@ def liquidity(threshold: float = Query(0.5, gt=0, lt=1), min_base: float = 1000,
     return {"n_snapshot": int(len(snap)), "lorenz": lorenz,
             "reserve_hist": [{"lo": float(bins[i]), "hi": float(bins[i + 1]), "n": int(h)} for i, h in enumerate(hist)],
             "by_dex": _records(by_dex), "scatter": scatter, "change_hist": ch_hist,
-            "events": ev["events"][-200:][::-1], "panel_pools": [_row(x) for x in panel],
+            "events": ev["events"][-200:][::-1], "graduations_excluded": ev["graduations_excluded"], "panel_pools": [_row(x) for x in panel],
             "params": {"threshold": threshold, "min_base": min_base, "within_h": within_h, "liq_min": liq_min},
             "note": "Cross-sectional charts use the latest stored CoinGecko snapshot per launch. Liquidity history and "
                     "changes exist only for pools in SOLSCOPE's live panel, which SOLSCOPE snapshots on a fixed schedule; "
@@ -775,7 +855,12 @@ def liquidity_sustainability(event: float = Query(0.5, gt=0, lt=1), min_base: fl
                             eng, parse_dates=["pool_created_at"]).set_index("pool_id")
         grad = pd.read_sql(text("""SELECT t.address AS token_address, MIN(o.observed_at) AS at FROM token_observations o
                                    JOIN tokens t ON t.id = o.token_id WHERE o.launchpad_completed = 1 GROUP BY t.address"""),
-                           eng, parse_dates=["at"]).set_index("token_address")["at"]
+                           eng, parse_dates=["at"])
+        # the migration pool's creation is the graduation itself; "completed" is only seen at the next token refresh
+        mig = pd.read_sql(text("""SELECT token_address, MIN(pool_created_at) AS at FROM pools
+                                  WHERE discovery_source = 'launchpad_migration' GROUP BY token_address"""),
+                          eng, parse_dates=["at"])
+        grad = pd.concat([grad, mig]).groupby("token_address")["at"].min()
         out = sustainability(obs, pools, grad, min_base=min_base, event_retention=event)
         out["as_of"] = str(obs.observed_at.max()) if len(obs) else None
         out["params"] = {"event": event, "min_base": min_base}
@@ -901,20 +986,27 @@ def anomaly_detail(aid: int):
             st = st[(st.index >= lo) & (st.index <= ts0 + win)]
             series = [{"t": int(t.timestamp()), "o": _f(x.open), "h": _f(x.high), "l": _f(x.low), "c": _f(x.close),
                        "v": _f(x.volume_usd)} for t, x in st.iterrows()]
+    liq = []
+    if a.metric == "reserve_usd":  # a liquidity fall is evidenced by SOLSCOPE's snapshots of that pool, not by candles
+        with session() as s:
+            liq = [{"t": int(pd.Timestamp(t).timestamp()), "v": _f(v)} for t, v in s.execute(text(
+                "SELECT observed_at, reserve_usd FROM market_observations WHERE pool_id=:i AND reserve_usd IS NOT NULL "
+                "ORDER BY observed_at"), {"i": int(a.pool_id)})]
     d = json.loads(a.drop(labels=["details"]).to_json(date_format="iso"))
     try:
         d["details"] = json.loads(a.details) if isinstance(a.details, str) else None
     except Exception:
         d["details"] = None
-    return {"anomaly": d, "series": series, "resolution_min": agg,
+    return {"anomaly": d, "series": series, "liquidity": liq, "resolution_min": agg,
             "metric_note": {"volume_15m_usd": "15-minute USD volume (bars); the flagged candle is highlighted.",
                             "price_change_15m": "15-minute close; the flagged fall is highlighted.",
+                            "reserve_usd": "SOLSCOPE's snapshots of this pool's liquidity; the flagged snapshot is highlighted.",
                             "early_behaviour_vector": "First-6h 1-minute candles the unusual profile was computed from."}
             .get(a.metric, "")}
 
 
 # ------------------------------------------------------------------------------------------- market pulse (main chart)
-PULSE_TF = {"6h": (6, "15min"), "24h": (24, "1h"), "3d": (72, "2h"), "7d": (168, "6h")}
+PULSE_TF = {"6h": (6, "15min"), "24h": (24, "1h"), "3d": (72, "1h"), "7d": (168, "1h")}
 PULSE_METRICS = {
     "new_pools": ("New pools discovered", "count", "Pools in CoinGecko new_pools first seen by the SOLSCOPE collector, per interval."),
     "discovery_liquidity": ("Median liquidity at discovery", "usd", "Median pool liquidity (CoinGecko reserve) at the moment SOLSCOPE first saw each new pool."),
@@ -933,7 +1025,7 @@ def pulse(metric: str = "new_pools", tf: str = "24h"):
     start_all = pd.Timestamp(first) if first else now - pd.Timedelta(hours=24)
     if tf == "all":
         span_h = max(1.0, (now - start_all) / pd.Timedelta(hours=1))
-        freq = "15min" if span_h <= 8 else "1h" if span_h <= 48 else "2h" if span_h <= 96 else "6h"
+        freq = "15min" if span_h <= 8 else "1h" if span_h <= 336 else "6h"
     elif tf in PULSE_TF:
         span_h, freq = PULSE_TF[tf]
     else:

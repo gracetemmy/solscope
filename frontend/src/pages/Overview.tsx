@@ -50,6 +50,7 @@ const PULSE_COLORS: Record<string, string> = {
 function PulseChart() {
   const [metric, setMetric] = useState("new_pools");
   const [tf, setTf] = useState("6h");
+  const auto = useRef(true);                                  // until the visitor picks a window, widen it past collector gaps
   const [data, setData] = useState<Any>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -71,7 +72,13 @@ function PulseChart() {
         if (!first && seen.current && seen.current !== key && seen.current.startsWith(`${metric}|${tf}|`) && d.latest) {
           setFresh(d.latest.t); setTimeout(() => live && setFresh(null), 4000);
         }
-        seen.current = key; setData(d); setError(null);
+        seen.current = key;
+        if (first && auto.current) {
+          const next = ({ "6h": "24h", "24h": "3d", "3d": "7d" } as Record<string, string>)[tf];
+          const ok = d.series.filter((p: Any) => !p.partial && p.v !== null).length;
+          if (next && ok < 4) { setTf(next); return; }
+        }
+        setData(d); setError(null);
       }).catch((e) => live && setError(String(e.message ?? e))).finally(() => live && first && setLoading(false));
     };
     load(true);
@@ -170,7 +177,7 @@ function PulseChart() {
                        value: m.key, label: { new_pools: "New pools", discovery_liquidity: "Liquidity at discovery",
                          panel_trading_share: "Panel still trading", panel_liquidity: "Panel liquidity" }[m.key as string] ?? m.label, title: m.label }))} />
           <div className="row-gap">
-            <Segmented size="sm" value={tf} onChange={setTf} options={PULSE_TFS} />
+            <Segmented size="sm" value={tf} onChange={(v) => { auto.current = false; setTf(v); }} options={PULSE_TFS} />
             <button className="ghost" onClick={() => setZoomKey((k) => k + 1)} title="Reset zoom">⟲ Reset</button>
           </div>
         </div>
@@ -460,7 +467,7 @@ export default function Overview() {
             <table><thead><tr><th>Group</th><th className="r">Share</th><th className="r">Stopped</th><th className="r">Median life</th></tr></thead>
               <tbody>{clusters.map((c: Any, i: number) => (
                 <tr key={c.cluster_label} className="clickable" onClick={() => nav(`/explorer?cluster=${encodeURIComponent(c.cluster_label)}`)}>
-                  <td><span className="dot" style={{ background: c.cluster_label === "No meaningful early trading" ? "#8b96a3" : SERIES[i % 3] }} />{c.cluster_label}</td>
+                  <td><span className="dot" style={{ background: c.cluster_label === "No meaningful early trading" ? "#8b96a3" : SERIES[(c.cluster_id ?? i) % SERIES.length] }} />{c.cluster_label}</td>
                   <td className="r num">{pct(c.n / Math.max(1, data.n), 0)}</td><td className="r num">{pct(c.dormant_share)}</td>
                   <td className="r num">{hours(c.median_active_hours)}</td></tr>))}</tbody></table>)}
         </Card>
@@ -471,8 +478,8 @@ export default function Overview() {
               <div className="row-gap" style={{ alignItems: "baseline" }}>
                 <span className="score-ring"><AnimatedNumber value={t.liquidity_deterioration_events} format={fmtInt} /></span>
                 <span className="muted">events{h ? ` across ${h.panel_liquidity_pools} monitored pools` : ""}</span></div>
-              <div className="callout info small" style={{ margin: 0 }}>When a bonding-curve pool graduates, its liquidity moves to a new pool. That appears as a drop here,
-                but it is a migration, not a withdrawal. Each event is checked on the liquidity page.</div>
+              <div className="callout info small" style={{ margin: 0 }}>When a bonding-curve pool graduates, its liquidity moves to a new pool. That is a migration, not a withdrawal,
+                so it is not counted here. Every event is listed on the liquidity page.</div>
             </div>)}
         </Card>
         <Card title={<>First-6h trading volume per launch <Tag k="cg">CoinGecko OHLCV</Tag></>} sub="Log-scale bins. Hover a bar for its range and share.">

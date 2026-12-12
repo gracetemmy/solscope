@@ -80,6 +80,7 @@ export default function EChart({ option, height = 300, onClick, events, classNam
     if (!c) return;
     const still = reducedMotion();
     c.setOption({
+      useUTC: true, // every time on the site is labelled UTC, so time axes must be too
       backgroundColor: "transparent", textStyle: { fontFamily: SANS },
       // progressive first draw (lines sweep in, bars grow with a stagger); updates ease between states
       animation: !still, animationDuration: 900, animationEasing: "cubicOut",

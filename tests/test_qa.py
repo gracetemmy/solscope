@@ -151,3 +151,46 @@ def test_snapshot_windows_count_back_from_the_last_collector_call(monkeypatch):
     assert S.data_now() == last
     monkeypatch.setattr(S, "get_settings", lambda: SimpleNamespace(is_snapshot=False, source_label="coingecko_pro"))
     assert S.data_now() > last
+
+
+# ------------------------------------------------------------------------------------------- acceptance-test fixes
+def test_graduation_is_not_a_liquidity_fall():
+    from backend.analytics.liquidity import split_graduations
+    t = pd.Timestamp("2026-12-10 23:43")
+    ev = pd.DataFrame([
+        {"pool_id": 1, "dex_id": "pump-fun", "graduated_at": t, "observed_at": t + pd.Timedelta(hours=7)},   # curve emptied
+        {"pool_id": 2, "dex_id": "pump-fun", "graduated_at": t, "observed_at": t - pd.Timedelta(hours=1)},   # fell before
+        {"pool_id": 3, "dex_id": "pump-fun", "graduated_at": pd.NaT, "observed_at": t},                      # never graduated
+        {"pool_id": 4, "dex_id": "pumpswap", "graduated_at": t, "observed_at": t + pd.Timedelta(hours=1)},   # ordinary pool
+    ])
+    real, moved = split_graduations(ev)
+    assert moved.pool_id.tolist() == [1]
+    assert real.pool_id.tolist() == [2, 3, 4]
+
+
+def _bare_profile(age_h):
+    return {"token": {"address": "M"}, "launch": {"pool_address": "P", "age_h": age_h}, "features": {}, "fingerprint": {},
+            "assessment": None, "survival": None, "series_15m": [], "series_1m": [], "token_info": None, "anomalies": []}
+
+
+def test_missing_analysis_gives_the_real_reason(monkeypatch):
+    from backend.analytics import profile
+
+    def no_api(*a, **k):
+        raise TimeoutError("secret-bearing message")
+    monkeypatch.setattr(profile, "live_profile", no_api)
+    young = profile.complete_profile(_bare_profile(2.0))
+    assert "2.0 hours old" in young["analysis"]["reason"]
+    old = profile.complete_profile(_bare_profile(50.0))  # must not claim the token is too young
+    assert old["analysis"]["source"] == "unavailable" and "could not be loaded" in old["analysis"]["reason"]
+    assert "secret" not in old["analysis"]["reason"]
+
+
+def test_panel_token_is_analysed_live(monkeypatch):
+    from backend.analytics import profile
+    live = {"features": {"6h": {"total_volume_usd": 500.0}}, "fingerprint": {"cluster_label": "X"}, "assessment": {"score": 1},
+            "survival": {"activity_so_far": {}}, "series_15m": [{"c": 1}], "series_1m": [], "token_info": None,
+            "anomalies": [], "generated_at": "2026-12-12T00:00:00Z"}
+    monkeypatch.setattr(profile, "live_profile", lambda mint, pool: live)
+    p = profile.complete_profile(_bare_profile(50.0))
+    assert p["analysis"]["source"] == "live" and p["fingerprint"]["cluster_label"] == "X" and p["series_15m"]

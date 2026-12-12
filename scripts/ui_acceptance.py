@@ -234,8 +234,8 @@ def run(base: str, shots: Path | None) -> int:
         chart.wait_for(timeout=20000); page.wait_for_timeout(1500)
         cb = chart.bounding_box()
         hit = None
-        for fx in [0.3, 0.35, 0.4, 0.45, 0.5, 0.55]:
-            for fy in [0.4, 0.45, 0.5, 0.55, 0.6, 0.65]:
+        for fx in [0.8, 0.82, 0.84, 0.86, 0.88, 0.5]:
+            for fy in [0.2, 0.25, 0.3, 0.35, 0.4, 0.45]:
                 page.mouse.move(cb["x"] + cb["width"] * fx, cb["y"] + cb["height"] * fy)
                 page.wait_for_timeout(120)
                 tt = page.locator("div", has_text="Click to open the profile").last

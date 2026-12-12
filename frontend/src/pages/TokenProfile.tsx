@@ -20,8 +20,28 @@ function Copy({ text, label = "Copy" }: { text: string; label?: string }) {
 const toCandles = (s: Any[] | undefined): Candle[] =>
   (s ?? []).map((x) => ({ t: Math.floor(Date.parse(x.ts.endsWith("Z") ? x.ts : x.ts + "Z") / 1000), o: x.o, h: x.hi, l: x.lo, c: x.c, v: x.v }));
 
+/** Why there is no first-6h analysis, as reported by the API. */
+const whyNot = (p: Any): string => p.analysis?.reason ?? "No first-6h analysis is available for this token.";
+
+/** Snapshots of the pool that held the liquidity at the time: the launch pool is dropped once the token graduates. */
+const activeLiquidity = (m: Any | null): Any[] => ((m?.liquidity_series ?? []) as Any[]).filter((x) => !x.superseded);
+
+/** Change between consecutive snapshots of the SAME pool, oldest first. */
+function poolChanges(series: Any[]): Any[] {
+  const prev: Record<string, number> = {};
+  return series.flatMap((x) => {
+    const before = prev[x.pool];
+    prev[x.pool] = x.reserve_usd;
+    return before === undefined ? [] : [{ ...x, prev: before, chg: before ? x.reserve_usd / before - 1 : null }];
+  });
+}
+
 function report(p: Any, m: Any): string {
   const a = p.assessment, f6 = p.features?.["6h"], fp = p.fingerprint;
+  const o = p.survival?.activity_so_far ?? p.survival;
+  const liq = activeLiquidity(m);
+  const day = (t: number) => new Date(t * 1000).toISOString().slice(0, 16).replace("T", " ");
+  const falls = poolChanges(liq).filter((x) => x.chg != null && x.chg <= -0.5);
   return [
     `# SOLSCOPE token research profile: ${p.token.symbol ?? ""} (${p.token.name ?? ""})`, "",
     `Generated ${new Date().toISOString()} · profile source: ${p.source === "live" ? "live CoinGecko lookup" : "SOLSCOPE research database"}`, "",
@@ -29,12 +49,19 @@ function report(p: Any, m: Any): string {
     `- Launched: ${p.launch.created_at} UTC · age ${hours(p.launch.age_h)}`,
     m ? `- Market (${m.source}, ${m.as_of}): price ${price(m.price_usd)}, FDV ${usd(m.fdv_usd)}, liquidity ${usd(m.reserve_usd)}, 24h volume ${usd(m.volume?.h24)}` : "", "",
     "## Early-behaviour assessment (first 6h)",
-    a ? `Score ${a.score?.toFixed(0)} / 100 — ${a.band}.` : "Not available (token younger than 6h).",
+    a ? `Score ${a.score?.toFixed(0)} / 100 (${a.band}).` : `Not available. ${whyNot(p)}`,
+    p.analysis?.source === "live" ? "Computed on request from live CoinGecko candles with the same method as the stored cohort." : "",
     ...(a ? Object.entries(a.dimensions).map(([k, d]: Any) => `- ${DIM_NAMES[k] ?? k}: ${d.percentile == null ? "no data" : d.percentile.toFixed(0) + "th percentile"}`) : []),
     ...(a?.flags ?? []).map((x: string) => `- Flag: ${x}`), "",
-    "## Behaviour fingerprint", fp?.cluster_label ? `Group: ${fp.cluster_label}.` : "Not available.",
+    "## Behaviour fingerprint", fp?.cluster_label ? `Group: ${fp.cluster_label}.` : `Not available. ${fp?.reason ?? whyNot(p)}`,
     fp?.neighbour_outcomes ? `Of the ${fp.neighbour_outcomes.n} most similar historical launches, ${(fp.neighbour_outcomes.dormant_share * 100).toFixed(0)}% stopped trading; median active life ${hours(fp.neighbour_outcomes.median_active_hours)}. Similarity is not a prediction.` : "", "",
     "## First-6h features", ...(f6 ? Object.entries(f6).filter(([k]) => FEATURE_NAMES[k]).map(([k, v]: Any) => `- ${FEATURE_NAMES[k]}: ${num(v, 4)}`) : ["n/a"]), "",
+    "## Activity outcome", o ? `Active life ${hours(o.duration_h ?? o.active_hours)}; ${o.dormant ? "stopped trading (no 15-minute candle of $50 or more for at least 24 hours)" : "still trading, or not yet quiet for 24 hours"}.` : "Not available.", "",
+    "## Liquidity observations",
+    ...(liq.length ? [`${liq.length} SOLSCOPE snapshots, ${day(liq[0].t)} to ${day(liq[liq.length - 1].t)} UTC: first ${usd(liq[0].reserve_usd)}, latest ${usd(liq[liq.length - 1].reserve_usd)}.`,
+      m?.migration_pool ? "The token graduated, so readings switch from the launch pool to the migration pool; that switch is not counted as a fall." : "",
+      falls.length ? `Falls of 50% or more between consecutive snapshots of one pool: ${falls.map((x) => `${day(x.t)} (${usd(x.prev)} to ${usd(x.reserve_usd)})`).join("; ")}.` : "No fall of 50% or more between consecutive snapshots of one pool."]
+      : ["SOLSCOPE has no liquidity history for this token. CoinGecko does not publish past liquidity."]), "",
     "## Anomalies", ...(p.anomalies.length ? p.anomalies.map((x: Any) => `- ${x.ts}: ${x.reason}`) : ["None flagged."]), "",
     "---", "Research output, not investment advice. Anomalies are not accusations. Data: CoinGecko on-chain API, Solana RPC.",
   ].join("\n");
@@ -95,7 +122,7 @@ function AsideStats({ m, p }: { m: Any | null; p: Any }) {
   const items: [string, ReactNode, string?][] = [
     ["Market cap", m?.market_cap_usd ? usd(m.market_cap_usd) : "—", m?.market_cap_usd ? undefined : "CoinGecko reports no verified circulating supply"],
     ["Fully diluted valuation", usd(m?.fdv_usd)],
-    ["Liquidity", usd(m?.reserve_usd)],
+    ["Liquidity", usd(m?.reserve_usd), m?.pools?.length ? `Sum of the ${m.pools.length} pool${m.pools.length > 1 ? "s" : ""} CoinGecko lists for this token` : "Latest stored pool snapshot"],
     ["24h volume", usd(m?.volume?.h24)],
     ["24h traders", tx ? `${tx.buyers ?? "—"} / ${tx.sellers ?? "—"}` : "—", "unique buyers / sellers"],
     ["Pools", m?.pools?.length ? m.pools.length : p.pools.length],
@@ -120,23 +147,23 @@ function AsideStats({ m, p }: { m: Any | null; p: Any }) {
 function LiquidityTab({ address, m }: { address: string; m: Any | null }) {
   const pools = (m?.pools ?? []) as Any[];
   const total = pools.reduce((s, x) => s + (x.reserve_usd ?? 0), 0);
-  const series = (m?.liquidity_series ?? []) as Any[];
-  const changes = series.slice(1).map((x, i) => ({ ...x, prev: series[i].reserve_usd, chg: series[i].reserve_usd ? x.reserve_usd / series[i].reserve_usd - 1 : null }));
+  const series = activeLiquidity(m);
+  const changes = poolChanges(series);
   return (
     <div className="grid g2">
-      <Card className="span2" title={<>Liquidity over time <Tag k="obs" /></>} sub="SOLSCOPE snapshots of pool liquidity. When a bonding-curve pool graduates, its liquidity drains into the new pool: that is a migration, not a withdrawal.">
-        <MarketChart address={address} market={m} height={300} defaultTf="all" compact />
+      <Card className="span2" title={<>Liquidity over time <Tag k="obs" /></>} sub="SOLSCOPE snapshots of pool liquidity. If the token graduates, the line follows its liquidity from the launch pool to the new pool.">
+        <MarketChart address={address} market={m} height={300} defaultTf="all" defaultMetric="liquidity" compact />
       </Card>
-      <Card title={<>Liquidity by pool <Tag k="cg" /></>} sub="Share of this token's liquidity in each pool (live CoinGecko token pools). One dominant pool means liquidity is concentrated.">
+      <Card className="span2" title={<>Liquidity by pool <Tag k="cg" /></>} sub="Share of this token's liquidity in each pool (live CoinGecko token pools). One dominant pool means liquidity is concentrated.">
         {!pools.length ? <Empty title="No pool data">Live pool data is unavailable.</Empty> : (
-          <table><thead><tr><th>Pool</th><th>DEX</th><th className="r">Liquidity</th><th style={{ width: "30%" }}>Share</th><th className="r">24h vol</th></tr></thead>
+          <div className="table-wrap"><table><thead><tr><th>Pool</th><th>DEX</th><th className="r">Liquidity</th><th style={{ width: "24%" }}>Share</th><th className="r">24h vol</th></tr></thead>
             <tbody>{pools.slice(0, 12).map((x) => (
               <tr key={x.address}><td><a className="mono" href={`https://solscan.io/account/${x.address}`} target="_blank" rel="noreferrer">{x.name ?? short(x.address)}</a></td>
                 <td>{x.dex_id}</td><td className="r num">{usd(x.reserve_usd)}</td>
-                <td><PctBar value={total ? (100 * (x.reserve_usd ?? 0)) / total : null} /></td><td className="r num">{usd(x.volume_h24)}</td></tr>))}</tbody></table>)}
+                <td><PctBar value={total ? (100 * (x.reserve_usd ?? 0)) / total : null} /></td><td className="r num">{usd(x.volume_h24)}</td></tr>))}</tbody></table></div>)}
       </Card>
-      <Card title={<>Snapshot-to-snapshot changes <Tag k="derived" /></>} sub="Percentage change in liquidity between consecutive SOLSCOPE snapshots.">
-        {changes.length === 0 ? <Empty title="No consecutive snapshots">This token was not in SOLSCOPE's live panel, so there is no liquidity history.</Empty> : (
+      <Card className="span2" title={<>Snapshot-to-snapshot changes <Tag k="derived" /></>} sub="Percentage change between consecutive SOLSCOPE snapshots of the same pool.">
+        {changes.length === 0 ? <Empty title="No consecutive snapshots">{series.length ? "Only one snapshot exists so far." : "This token is not in SOLSCOPE's live panel, so there is no liquidity history."}</Empty> : (
           <div className="table-wrap" style={{ maxHeight: 320 }}><table><thead><tr><th>Time (UTC)</th><th>Pool</th><th className="r">Before</th><th className="r">After</th><th className="r">Change</th></tr></thead>
             <tbody>{changes.slice().reverse().map((x, i) => (
               <tr key={i}><td className="num">{new Date(x.t * 1000).toISOString().slice(5, 16).replace("T", " ")}</td><td>{x.pool}</td>
@@ -199,8 +226,8 @@ function TradingTab({ address, m }: { address: string; m: Any | null }) {
             series: [
               { name: "Buys", type: "bar", data: ["m5", "h1", "h24"].map((w) => tx[w]?.buys ?? null), itemStyle: { color: UP, borderRadius: [3, 3, 0, 0] } },
               { name: "Sells", type: "bar", data: ["m5", "h1", "h24"].map((w) => tx[w]?.sells ?? null), itemStyle: { color: DOWN, borderRadius: [3, 3, 0, 0] } },
-              { name: "Buyers", type: "bar", data: ["m5", "h1", "h24"].map((w) => tx[w]?.buyers ?? null), itemStyle: { color: SERIES[0], borderRadius: [3, 3, 0, 0] } },
-              { name: "Sellers", type: "bar", data: ["m5", "h1", "h24"].map((w) => tx[w]?.sellers ?? null), itemStyle: { color: SERIES[1], borderRadius: [3, 3, 0, 0] } },
+              { name: "Buyers", type: "bar", data: ["m5", "h1", "h24"].map((w) => tx[w]?.buyers ?? null), itemStyle: { color: SERIES[1], borderRadius: [3, 3, 0, 0] } },
+              { name: "Sellers", type: "bar", data: ["m5", "h1", "h24"].map((w) => tx[w]?.sellers ?? null), itemStyle: { color: SERIES[2], borderRadius: [3, 3, 0, 0] } },
             ],
           }} />) : <Empty title="No transaction counts" />}
       </Card>
@@ -224,6 +251,9 @@ function TradingTab({ address, m }: { address: string; m: Any | null }) {
   );
 }
 
+/** Two-line axis names, so they are not cut off in narrow cards. */
+export const wrapAxis = (n?: string) => { const w = (n ?? "").split(" "); return w.length < 2 ? n ?? "" : `${w.slice(0, -1).join(" ")}\n${w[w.length - 1]}`; };
+
 export function Radar({ ids, height = 320, showCluster = true }: { ids: string[]; height?: number; showCluster?: boolean }) {
   const { data, error } = useApi<Any>(ids.length ? `/api/radar?ids=${ids.join(",")}` : null);
   if (error) return <Empty title="Radar unavailable">{error}</Empty>;
@@ -238,13 +268,13 @@ export function Radar({ ids, height = 320, showCluster = true }: { ids: string[]
     lineStyle: { color: "#5b6470", width: 1, type: "dotted" }, itemStyle: { color: "#5b6470" }, symbolSize: 2 });
   return (
     <>
-      {toks.length === 0 && <div className="callout">{(data.tokens as Any[])[0]?.error}</div>}
+      {(data.tokens as Any[]).filter((t) => t.error).map((t) => <div key={t.address} className="callout">{ids.length > 1 ? `${short(t.address)}: ` : ""}{t.error}</div>)}
       <EChart height={height} option={{
         tooltip: { ...EC.tooltip, trigger: "item", formatter: (p: Any) => `<b>${p.name}</b><br/>` + data.axes.map((a: Any, i: number) =>
           `${a.label}: <b>${p.value[i] == null ? "—" : Math.round(p.value[i])}</b>th pct`).join("<br/>") },
         legend: { bottom: 0, textStyle: { color: EC.text, fontSize: 11 }, icon: "roundRect", itemWidth: 12, itemHeight: 4 },
-        radar: { indicator: data.axes.map((a: Any) => ({ name: a.label, max: 100 })), radius: "62%", center: ["50%", "46%"],
-          axisName: { color: EC.text, fontSize: 11 }, splitLine: { lineStyle: { color: EC.grid } }, splitArea: { show: false },
+        radar: { indicator: data.axes.map((a: Any) => ({ name: a.label, max: 100 })), radius: "56%", center: ["50%", "46%"],
+          axisName: { color: EC.text, fontSize: 11, formatter: wrapAxis }, splitLine: { lineStyle: { color: EC.grid } }, splitArea: { show: false },
           axisLine: { lineStyle: { color: EC.grid } } },
         series: [{ type: "radar", data: series }],
       }} />
@@ -257,8 +287,10 @@ function BehaviourTab({ p }: { p: Any }) {
   const a = p.assessment, fp = p.fingerprint, f6 = p.features?.["6h"];
   const outcome = p.survival?.activity_so_far ?? p.survival;
   const c1 = useMemo(() => toCandles(p.series_1m), [p.series_1m]);
-  return (
-    <div className="grid g3">
+  return (<>
+    {p.analysis?.source === "live" && <div className="callout info">This launch is outside the stored research cohort, so SOLSCOPE analysed it now from live CoinGecko candles
+      ({when(p.analysis.as_of)}), using the same features and fitted models.</div>}
+    <div className="grid g2">
       <Card title={<>Early-behaviour assessment <Tag k="derived" /></>} sub="First 6 hours, ranked against historical launches that traded ≥ $100. Not a prediction or recommendation.">
         {a ? (<>
           <div style={{ display: "flex", alignItems: "baseline", gap: 10 }}><span className="score-ring">{Math.round(a.score)}</span><span className="muted">/ 100 · {a.band}</span></div>
@@ -269,7 +301,7 @@ function BehaviourTab({ p }: { p: Any }) {
           <div className="small" style={{ marginTop: 8 }}>Model: P(activity ends before 24h) = <b>{a.model_p_activity_ends_before_24h == null ? "n/a" : pct(a.model_p_activity_ends_before_24h)}</b> <Tag k="model" />
             {a.model_note ? <div className="muted">{a.model_note}</div> : a.model_p_activity_ends_before_24h == null &&
               <div className="muted">Model not trained for this target yet: too few labelled launches were still trading at 6h (see Methodology).</div>}</div>
-        </>) : <Empty title="Needs the first 6 hours">This token is {hours(p.launch.age_h)} old.</Empty>}
+        </>) : <Empty title="No assessment">{whyNot(p)}</Empty>}
       </Card>
       <Card title={<>Behaviour fingerprint <Tag k="model" /></>} sub="Nearest historical launches in the 9-feature first-6h behaviour space.">
         {fp?.cluster_label ? (<>
@@ -282,7 +314,7 @@ function BehaviourTab({ p }: { p: Any }) {
           {fp.neighbour_outcomes && <div className="callout info">Of the {fp.neighbour_outcomes.n} most similar historical launches, <b>{pct(fp.neighbour_outcomes.dormant_share)}</b> stopped trading,
             with a median active life of <b>{hours(fp.neighbour_outcomes.median_active_hours)}</b>. Similar early behaviour is context, not a forecast.</div>}
           <Link to="/fingerprints" className="small">Explore the cluster map →</Link>
-        </>) : <Empty title="Fingerprint unavailable">{fp?.reason}</Empty>}
+        </>) : <Empty title="Fingerprint unavailable">{fp?.reason ?? whyNot(p)}</Empty>}
       </Card>
       <Card title={<>Activity outcome <Tag k="derived" /></>} sub="Time from launch to the last 15-minute candle with ≥ $50 volume.">
         {outcome ? (<div className="kv">
@@ -295,19 +327,19 @@ function BehaviourTab({ p }: { p: Any }) {
           <div key={i} className="small" style={{ padding: "5px 0", borderBottom: "1px solid var(--grid)" }}>
             <span className="muted num">{when(x.ts)}</span> · {x.reason}</div>))}
       </Card>
-      <Card className="span2" title={<>Behaviour radar <Tag k="derived" /></>} sub="Percentile ranks against active historical launches, compared with this token's cluster and the whole cohort.">
-        <Radar ids={[p.token.address]} />
-      </Card>
       <Card title={<>First-6h feature values <Tag k="derived" /></>} sub={<Link to="/methodology">Definitions →</Link>}>
         {f6 ? <table><tbody>{Object.entries(FEATURE_NAMES).filter(([k]) => k in f6).map(([k, l]) => (
           <tr key={k}><td className="small">{l}</td><td className="r num">{num(f6[k], 4)}</td></tr>))}
-          <tr><td className="small">Total volume</td><td className="r num">{usd(f6.total_volume_usd)}</td></tr></tbody></table> : <Empty title="Not available yet" />}
+          <tr><td className="small">Total volume</td><td className="r num">{usd(f6.total_volume_usd)}</td></tr></tbody></table> : <Empty title="No feature values">{whyNot(p)}</Empty>}
+      </Card>
+      <Card className="span2" title={<>Behaviour radar <Tag k="derived" /></>} sub="Percentile ranks against active historical launches, compared with this token's cluster and the whole cohort.">
+        <Radar ids={[p.token.address]} />
       </Card>
       <Card className="span2" title={<>First 6 hours, 1-minute candles <Tag k="cg">CoinGecko OHLCV</Tag></>} sub="The exact window the fingerprint and assessment are computed from (launch pool and migration pool stitched).">
-        {c1.length ? <PriceChart candles={c1} metric="price" kind="candle" height={300} resolutionMin={1} /> : <Empty title="No first-6h candles stored" />}
+        {c1.length ? <PriceChart candles={c1} metric="price" kind="candle" height={300} resolutionMin={1} /> : <Empty title="No first-6h candles">{whyNot(p)}</Empty>}
       </Card>
     </div>
-  );
+  </>);
 }
 
 function Verification({ address, stored }: { address: string; stored: Any[] }) {
@@ -354,8 +386,8 @@ function OnchainTab({ p, m }: { p: Any; m: Any | null }) {
           <div>Mint</div><div className="mono">{short(t.address, 10)} <Copy text={t.address} /></div>
           <div>Decimals</div><div className="num">{t.decimals ?? "—"}</div>
           <div>Token program</div><div className="mono">{t.token_program ? short(t.token_program, 6) : "—"}</div>
-          <div>Mint authority</div><div>{t.mint_authority ? <span className="mono">{short(t.mint_authority, 6)}</span> : "revoked"}</div>
-          <div>Freeze authority</div><div>{t.freeze_authority ? <span className="mono">{short(t.freeze_authority, 6)}</span> : "revoked"}</div>
+          <div>Mint authority</div><div>{t.mint_authority ? <span className="mono">{short(t.mint_authority, 6)}</span> : t.token_program ? "revoked" : <span className="muted">not checked yet</span>}</div>
+          <div>Freeze authority</div><div>{t.freeze_authority ? <span className="mono">{short(t.freeze_authority, 6)}</span> : t.token_program ? "revoked" : <span className="muted">not checked yet</span>}</div>
           <div>Total supply</div><div className="num">{m?.total_supply ? num(m.total_supply, 0) : "—"}</div>
           <div>Holders</div><div className="num">{info?.holders_count?.toLocaleString() ?? "—"}</div>
           <div>Top-10 holder share</div><div className="num">{info?.top10_holder_pct == null ? "—" : `${num(info.top10_holder_pct, 1)}%`}</div>
@@ -439,10 +471,10 @@ export default function TokenProfile() {
           <div className="card">
             <div className="card-head"><h2>Early-behaviour score <Tag k="model" /></h2><button className="link" onClick={() => setTab("behaviour")}>Details →</button></div>
             {a ? <div style={{ display: "flex", alignItems: "baseline", gap: 10 }}><span className="score-ring"><AnimatedNumber value={a.score} format={(v) => String(Math.round(v))} /></span><span className="muted">/ 100 · {a.band}</span></div>
-              : <div className="muted small">Needs the first 6 hours of trading.</div>}
+              : <div className="muted small">{whyNot(p)}</div>}
             {a && <div className="pbar" style={{ marginTop: 10 }}><div style={{ width: `${Math.max(2, a.score)}%` }} /></div>}
             {a?.flags?.[0] && <div className="callout small">{a.flags[0]}</div>}
-            <div className="note">A summary of observed first-6h behaviour, not a prediction of returns.</div>
+            <div className="note">A summary of observed first-6h behaviour, not a prediction of returns.{p.analysis?.source === "live" ? " Computed just now from live CoinGecko candles." : ""}</div>
           </div>
           <div className="card">
             <div className="card-head"><h2>Behaviour fingerprint</h2><button className="link" onClick={() => setTab("behaviour")}>Details →</button></div>
