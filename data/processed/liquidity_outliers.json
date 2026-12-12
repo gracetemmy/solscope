@@ -1,0 +1,211 @@
+{
+ "generated_at": "2026-12-12T03:46:24.969594Z",
+ "min_reserve_usd": 1000000.0,
+ "cohort_launches": 10013,
+ "cohort_reported_usd": 14157747909.624691,
+ "n_pools": 19,
+ "n_with_composition": 18,
+ "stored_share_of_total": 0.9978274712021903,
+ "reported_usd": 14153514593.718199,
+ "counter_asset_usd": 12636488.771110501,
+ "pools": [
+  {
+   "symbol": "LiteCoin",
+   "pool_address": "9kXi4QQwUGcZGdg7sLwdtwfctt8pdyqCxF8jHJLQYtP8",
+   "token_address": "cnsthxmWRoNDJzBaNJKKUWyMuDrAVLri1NFcsiykLTC",
+   "dex_id": "raydium-clmm",
+   "stored_reserve_usd": 3386313749.7094,
+   "reserve_usd_now": 3386313749.7094,
+   "own_token_side_usd": 3386303518.831924,
+   "counter_asset_side_usd": 10230.877474239334
+  },
+  {
+   "symbol": "LTCCOIN",
+   "pool_address": "FJCD17aPdCPkwHqeA9XaEhGDTvHhhs4H6UnAAgmdXSDA",
+   "token_address": "951h2pLhN3vB4ki1WbFjz4snHkg2iP65sjKYeSgZCLTC",
+   "dex_id": "raydium-clmm",
+   "stored_reserve_usd": 3213587908.161,
+   "reserve_usd_now": 3213587908.161,
+   "own_token_side_usd": 3213578059.368978,
+   "counter_asset_side_usd": 9848.792020764055
+  },
+  {
+   "symbol": "STRN",
+   "pool_address": "3qJY4jK579PR6j7QCfgqKMJ2oxXujrHbGb5tW3LmBRFx",
+   "token_address": "8YEnLWAn91Rp8B9paQmVXsG8uphfWBms713qQjPoSTRN",
+   "dex_id": "raydium-clmm",
+   "stored_reserve_usd": 2584237355.8467,
+   "reserve_usd_now": 2602072608.8439,
+   "own_token_side_usd": 2601996554.8323445,
+   "counter_asset_side_usd": 76054.01155672794
+  },
+  {
+   "symbol": "LIT",
+   "pool_address": "GKenH8qpjr169bL7xg6Nkn8RHQtCkNCdgL2SqHpA9y5h",
+   "token_address": "aVvWeX9hWZcjv4UxFXtdZabhSNAExMdxnapT2vWzeHE",
+   "dex_id": "raydium-clmm",
+   "stored_reserve_usd": 1427298957.1227,
+   "reserve_usd_now": 1422140297.2213,
+   "own_token_side_usd": 1422133205.686805,
+   "counter_asset_side_usd": 7091.5344995575115
+  },
+  {
+   "symbol": "Algorand",
+   "pool_address": "CC4iEPUmwnFmN2Sh66u32eC7vLNe2o8LNBCWd28dAiTK",
+   "token_address": "7PN7VZHUaHLSfsH7cfaWqq3md5JgtQ1gDU5wwhERDSMx",
+   "dex_id": "raydium-clmm",
+   "stored_reserve_usd": 1213913416.749,
+   "reserve_usd_now": 1213913416.749,
+   "own_token_side_usd": 1213903764.1592622,
+   "counter_asset_side_usd": 9652.589734380237
+  },
+  {
+   "symbol": "MONERO",
+   "pool_address": "72M2oFKRDEFFNkkRWL24uUtVbECgKeLdaFaaF3VQYKer",
+   "token_address": "H9SRWUjAP9ig638yCWmYXD93HicWsJMzcdrtVvWuz7Zw",
+   "dex_id": "raydium-clmm",
+   "stored_reserve_usd": 873811427.6401,
+   "reserve_usd_now": 884506894.6288,
+   "own_token_side_usd": 884435390.132888,
+   "counter_asset_side_usd": 71504.49591211382
+  },
+  {
+   "symbol": "MONERO",
+   "pool_address": "6XBYZTGMVRbn9F8jAhZUxy4k5PLmB2HTTxgMZXVZZvcn",
+   "token_address": "523QhaYRy7zHXMcmWhzVgHdXUKepwsYFRw2LL7grEvWB",
+   "dex_id": "raydium-clmm",
+   "stored_reserve_usd": 866566727.4933,
+   "reserve_usd_now": 869913411.4739,
+   "own_token_side_usd": 869912861.3439107,
+   "counter_asset_side_usd": 550.1299879105338
+  },
+  {
+   "symbol": "CAESER",
+   "pool_address": "7ib5PQaBQ1pJmAeJD1vqkfqfQiJnJNASiSWCC1WJWh9z",
+   "token_address": "BFUGAUwY1rFqPsQH5o8ii56UmKTqCXwTxKnnMu2puYGU",
+   "dex_id": "pumpswap",
+   "stored_reserve_usd": 340744169.9812,
+   "reserve_usd_now": 340744169.9812,
+   "own_token_side_usd": 340744169.9811999,
+   "counter_asset_side_usd": 5.681875926655728e-08
+  },
+  {
+   "symbol": "USDXRPCOIN",
+   "pool_address": "757E9VajUNNNVjVxX84JokphmphXd1Up5usM8g4TUip4",
+   "token_address": "CkUgontsBFCxa6fGbC4tzYagrH6aoUAZTm7yQ4Po4XRP",
+   "dex_id": "raydium-clmm",
+   "stored_reserve_usd": 76459475.1424,
+   "reserve_usd_now": 76459475.1424,
+   "own_token_side_usd": 76449238.55508828,
+   "counter_asset_side_usd": 10236.587312011021
+  },
+  {
+   "symbol": "ACR",
+   "pool_address": "FziNSrkU6rwHCiB1ME5BA4aZfLb6uBx2vQm4rdc6yXKi",
+   "token_address": "9BXLMNxbXi6fWB6YbnSqRzXgrHqqEGvC54pusvFhQUAF",
+   "dex_id": "raydium-clmm",
+   "stored_reserve_usd": 33690946.3069,
+   "reserve_usd_now": 33690946.3069,
+   "own_token_side_usd": 33679085.61085818,
+   "counter_asset_side_usd": 11860.696041774092
+  },
+  {
+   "symbol": "EDKK",
+   "pool_address": "7onpNJpQCrdauNx6P5r8ERHjEicAfpKYVNcpYn2W2Cgy",
+   "token_address": "GnPQx8wzXCWJns4tTrPLKobrjjEuDMPrVHnvzN57XNZ3",
+   "dex_id": "orca",
+   "stored_reserve_usd": 32553380.5214,
+   "reserve_usd_now": 33245656.8313,
+   "own_token_side_usd": 33240656.64346415,
+   "counter_asset_side_usd": 5000.187835866914
+  },
+  {
+   "symbol": "KAS",
+   "pool_address": "9RYfazwXS2QnLPP92yq7U3M7CsZxfQjwJ1yhFSV12JJD",
+   "token_address": "G5dajuwnGfUjMLAmrDnGTmFLyMYh3mCzkhsfYXd4ZehZ",
+   "dex_id": "raydium-clmm",
+   "stored_reserve_usd": 25385724.9267,
+   "reserve_usd_now": 25765764.0944,
+   "own_token_side_usd": 25765621.527663615,
+   "counter_asset_side_usd": 142.5667363571335
+  },
+  {
+   "symbol": "ETCHY",
+   "pool_address": "Ec1vQ6sPEkGnVaGDjSpZo2mwfzBQki46GsqVQsWcCok6",
+   "token_address": "HKiHjo25G64iBnCq6JtaVD8Vx9czpUvE9ferCxmsgLeb",
+   "dex_id": "orca",
+   "stored_reserve_usd": 15782856.6215,
+   "reserve_usd_now": 15782856.6215,
+   "own_token_side_usd": 15782856.621085694,
+   "counter_asset_side_usd": 0.0004143291635928467
+  },
+  {
+   "symbol": "ELON",
+   "pool_address": "FgbHdt7pXCmBpERUd4vdNKbtD1MCEw7sQFLyxqD1zCwo",
+   "token_address": "EJFaWZHaySFmDiA5uR8eribX65aTXYUoidW6FucsMmp1",
+   "dex_id": "pumpswap",
+   "stored_reserve_usd": 12362589.8481,
+   "reserve_usd_now": 12362589.8481,
+   "own_token_side_usd": 2.1427104381337623,
+   "counter_asset_side_usd": 12362587.705389548
+  },
+  {
+   "symbol": "GBDP",
+   "pool_address": "3f7LNUJsKwhTSHyPCDUP83cwfDLMUkhYYucSjXECzHEN",
+   "token_address": "A3GM2uZ77niA1bozKTT1brReCLAwXiueEac5zAnHiHhg",
+   "dex_id": "orca",
+   "stored_reserve_usd": 9209798.8408,
+   "reserve_usd_now": 9209798.8408,
+   "own_token_side_usd": 9204682.969092783,
+   "counter_asset_side_usd": 5115.871707255243
+  },
+  {
+   "symbol": "EUER",
+   "pool_address": "DbYtGAC2BW2c7o673M9SndRUE9iSJEs6cyWt1Yyptggi",
+   "token_address": "BkvY6dBsqHpQEW8YmQ3xqwUTtktNd75vfj9zD1rAxQke",
+   "dex_id": "orca",
+   "stored_reserve_usd": 7867336.6856,
+   "reserve_usd_now": 7867336.6856,
+   "own_token_side_usd": 7861002.992654182,
+   "counter_asset_side_usd": 6333.6929458069835
+  },
+  {
+   "symbol": "XAUT\u1160",
+   "pool_address": "4Y4kSN2bbbjoX4KA2uTem7nM4E7FhRnFe2X15oFZdCf9",
+   "token_address": "DomvAYdUAQskzs1TiN1iSWDox7TwjDqAy4Qgf9aWX9X7",
+   "dex_id": "orca",
+   "stored_reserve_usd": 4795478.2673,
+   "reserve_usd_now": 4795478.2673,
+   "own_token_side_usd": 4746625.492421861,
+   "counter_asset_side_usd": 48852.77487813348
+  },
+  {
+   "symbol": "GOTF",
+   "pool_address": "FbdJTjQ5M8z5uuu5Jg5Z9cR7g89nfefJB2FwGPqQSkaH",
+   "token_address": "YMZtKPKNp7e8oWVPNCn66UCA6ozPjMuVBU97Mm9pump",
+   "dex_id": "pump-fun",
+   "stored_reserve_usd": 1266260.4034,
+   "reserve_usd_now": 0.0,
+   "own_token_side_usd": null,
+   "counter_asset_side_usd": 0.0
+  },
+  {
+   "symbol": "UOX",
+   "pool_address": "DFKaVVFQ9Ys8TFc9YYsCDAJFUe5kY4gBwaryvQqYgERM",
+   "token_address": "H8VZDa9zYsdp3fiGYhR35raRSDK5zLGvAhTyERCf3yPP",
+   "dex_id": "meteora-dbc",
+   "stored_reserve_usd": 1142234.3114,
+   "reserve_usd_now": 1142234.3114,
+   "own_token_side_usd": 1140808.0547363334,
+   "counter_asset_side_usd": 1426.2566636679423
+  }
+ ],
+ "headline": {
+  "min_reserve_usd": 100000000.0,
+  "n_pools": 8,
+  "share_of_total": 0.9822518243349657,
+  "reported_usd": 13933192456.768497,
+  "counter_asset_usd": 184932.43118575026
+ },
+ "source": "CoinGecko networks/solana/pools/multi?include_composition=true"
+}

@@ -1,0 +1,769 @@
+{
+ "generated_at": "2026-12-12T03:35:46.284200+00:00",
+ "generated_from": "stored candles and anomaly_events (analysed cohort)",
+ "cohort_launches": 10013,
+ "rule_sensitivity": {
+  "volume_spike": [
+   {
+    "multiple": 5,
+    "floor_usd": 500,
+    "events": 321,
+    "shipped": false
+   },
+   {
+    "multiple": 5,
+    "floor_usd": 1000,
+    "events": 240,
+    "shipped": false
+   },
+   {
+    "multiple": 5,
+    "floor_usd": 5000,
+    "events": 109,
+    "shipped": false
+   },
+   {
+    "multiple": 10,
+    "floor_usd": 500,
+    "events": 172,
+    "shipped": false
+   },
+   {
+    "multiple": 10,
+    "floor_usd": 1000,
+    "events": 172,
+    "shipped": true
+   },
+   {
+    "multiple": 10,
+    "floor_usd": 5000,
+    "events": 81,
+    "shipped": false
+   },
+   {
+    "multiple": 20,
+    "floor_usd": 500,
+    "events": 80,
+    "shipped": false
+   },
+   {
+    "multiple": 20,
+    "floor_usd": 1000,
+    "events": 80,
+    "shipped": false
+   },
+   {
+    "multiple": 20,
+    "floor_usd": 5000,
+    "events": 48,
+    "shipped": false
+   }
+  ],
+  "price_drop": [
+   {
+    "drop": 0.3,
+    "min_volume_usd": 100,
+    "events": 898,
+    "shipped": false
+   },
+   {
+    "drop": 0.3,
+    "min_volume_usd": 500,
+    "events": 756,
+    "shipped": false
+   },
+   {
+    "drop": 0.3,
+    "min_volume_usd": 2000,
+    "events": 520,
+    "shipped": false
+   },
+   {
+    "drop": 0.5,
+    "min_volume_usd": 100,
+    "events": 654,
+    "shipped": false
+   },
+   {
+    "drop": 0.5,
+    "min_volume_usd": 500,
+    "events": 532,
+    "shipped": true
+   },
+   {
+    "drop": 0.5,
+    "min_volume_usd": 2000,
+    "events": 405,
+    "shipped": false
+   },
+   {
+    "drop": 0.7,
+    "min_volume_usd": 100,
+    "events": 517,
+    "shipped": false
+   },
+   {
+    "drop": 0.7,
+    "min_volume_usd": 500,
+    "events": 407,
+    "shipped": false
+   },
+   {
+    "drop": 0.7,
+    "min_volume_usd": 2000,
+    "events": 312,
+    "shipped": false
+   }
+  ]
+ },
+ "isolation_forest": {
+  "contamination": [
+   {
+    "contamination": 0.01,
+    "flagged": 73,
+    "overlap_with_shipped": 73,
+    "shipped": false
+   },
+   {
+    "contamination": 0.02,
+    "flagged": 145,
+    "overlap_with_shipped": 145,
+    "shipped": true
+   },
+   {
+    "contamination": 0.05,
+    "flagged": 362,
+    "overlap_with_shipped": 145,
+    "shipped": false
+   }
+  ],
+  "seed_stability_overlap": 0.9324137931034484
+ },
+ "review": {
+  "candle_drop_50pct": {
+   "sampled": 25,
+   "of": 532,
+   "stale": 0,
+   "reviewed": 25,
+   "reproduced": 25,
+   "artefacts": 0,
+   "false_positives": 0,
+   "false_positive_rate": 0.0,
+   "rows": [
+    {
+     "id": 676,
+     "pool_id": 13218,
+     "ts": "2026-12-06 00:15:00",
+     "stored_baseline": 0.0001442141609554879,
+     "stored_observed": 6.441418670713364e-05,
+     "gap_to_previous_h": 0.25,
+     "reproduced": true,
+     "artefact": null,
+     "false_positive": false
+    },
+    {
+     "id": 519,
+     "pool_id": 9120,
+     "ts": "2026-12-09 16:45:00",
+     "stored_baseline": 3.580556938617407e-05,
+     "stored_observed": 2.687552859109026e-06,
+     "gap_to_previous_h": 0.25,
+     "reproduced": true,
+     "artefact": null,
+     "false_positive": false
+    },
+    {
+     "id": 778,
+     "pool_id": 16774,
+     "ts": "2026-12-05 21:30:00",
+     "stored_baseline": 9.347453911587285e-05,
+     "stored_observed": 9.286365823398612e-08,
+     "gap_to_previous_h": 0.25,
+     "reproduced": true,
+     "artefact": null,
+     "false_positive": false
+    },
+    {
+     "id": 241,
+     "pool_id": 2392,
+     "ts": "2026-12-05 19:30:00",
+     "stored_baseline": 1.3639240176581097e-05,
+     "stored_observed": 7.74058520213257e-11,
+     "gap_to_previous_h": 0.25,
+     "reproduced": true,
+     "artefact": null,
+     "false_positive": false
+    },
+    {
+     "id": 652,
+     "pool_id": 12556,
+     "ts": "2026-12-08 20:00:00",
+     "stored_baseline": 2.6661603553177346e-06,
+     "stored_observed": 1.2063742590839078e-06,
+     "gap_to_previous_h": 0.25,
+     "reproduced": true,
+     "artefact": null,
+     "false_positive": false
+    },
+    {
+     "id": 606,
+     "pool_id": 11298,
+     "ts": "2026-12-06 06:00:00",
+     "stored_baseline": 5.31528687410508e-06,
+     "stored_observed": 7.370600321305787e-07,
+     "gap_to_previous_h": 0.25,
+     "reproduced": true,
+     "artefact": null,
+     "false_positive": false
+    },
+    {
+     "id": 547,
+     "pool_id": 9822,
+     "ts": "2026-12-09 15:15:00",
+     "stored_baseline": 3.398031178496959e-05,
+     "stored_observed": 2.516805384260561e-09,
+     "gap_to_previous_h": 0.25,
+     "reproduced": true,
+     "artefact": null,
+     "false_positive": false
+    },
+    {
+     "id": 501,
+     "pool_id": 6969,
+     "ts": "2026-12-04 00:30:00",
+     "stored_baseline": 4.828397819861858e-06,
+     "stored_observed": 2.1911172193695545e-06,
+     "gap_to_previous_h": 0.25,
+     "reproduced": true,
+     "artefact": null,
+     "false_positive": false
+    },
+    {
+     "id": 458,
+     "pool_id": 6175,
+     "ts": "2026-12-07 10:30:00",
+     "stored_baseline": 1.7461420469581662e-05,
+     "stored_observed": 1.755508030397634e-06,
+     "gap_to_previous_h": 0.25,
+     "reproduced": true,
+     "artefact": null,
+     "false_positive": false
+    },
+    {
+     "id": 594,
+     "pool_id": 10992,
+     "ts": "2026-12-07 06:15:00",
+     "stored_baseline": 1.3788075366106567e-05,
+     "stored_observed": 1.7370422165318303e-06,
+     "gap_to_previous_h": 0.25,
+     "reproduced": true,
+     "artefact": null,
+     "false_positive": false
+    },
+    {
+     "id": 789,
+     "pool_id": 16908,
+     "ts": "2026-12-07 04:15:00",
+     "stored_baseline": 1.0897188021849993e-05,
+     "stored_observed": 1.5851889529445795e-11,
+     "gap_to_previous_h": 0.25,
+     "reproduced": true,
+     "artefact": null,
+     "false_positive": false
+    },
+    {
+     "id": 279,
+     "pool_id": 2990,
+     "ts": "2026-12-09 05:30:00",
+     "stored_baseline": 9.270784862377744e-07,
+     "stored_observed": 1.6037124515683885e-08,
+     "gap_to_previous_h": 0.25,
+     "reproduced": true,
+     "artefact": null,
+     "false_positive": false
+    },
+    {
+     "id": 550,
+     "pool_id": 10013,
+     "ts": "2026-12-07 03:45:00",
+     "stored_baseline": 8.985553271812254e-05,
+     "stored_observed": 1.445379477136681e-06,
+     "gap_to_previous_h": 0.25,
+     "reproduced": true,
+     "artefact": null,
+     "false_positive": false
+    },
+    {
+     "id": 492,
+     "pool_id": 6744,
+     "ts": "2026-12-05 03:45:00",
+     "stored_baseline": 4.4934703062479126e-05,
+     "stored_observed": 3.669975895529798e-09,
+     "gap_to_previous_h": 0.25,
+     "reproduced": true,
+     "artefact": null,
+     "false_positive": false
+    },
+    {
+     "id": 204,
+     "pool_id": 1537,
+     "ts": "2026-12-09 06:45:00",
+     "stored_baseline": 1.547217070145061e-05,
+     "stored_observed": 1.546478602831931e-10,
+     "gap_to_previous_h": 0.25,
+     "reproduced": true,
+     "artefact": null,
+     "false_positive": false
+    },
+    {
+     "id": 206,
+     "pool_id": 1577,
+     "ts": "2026-12-03 23:00:00",
+     "stored_baseline": 0.00010165876312188529,
+     "stored_observed": 1.4958087577789089e-06,
+     "gap_to_previous_h": 0.25,
+     "reproduced": true,
+     "artefact": null,
+     "false_positive": false
+    },
+    {
+     "id": 165,
+     "pool_id": 814,
+     "ts": "2026-12-06 06:45:00",
+     "stored_baseline": 3.064550561810484e-05,
+     "stored_observed": 2.0770600121963347e-08,
+     "gap_to_previous_h": 0.25,
+     "reproduced": true,
+     "artefact": null,
+     "false_positive": false
+    },
+    {
+     "id": 640,
+     "pool_id": 12243,
+     "ts": "2026-12-06 07:30:00",
+     "stored_baseline": 2.970803704508154e-07,
+     "stored_observed": 1.3562191391043696e-07,
+     "gap_to_previous_h": 0.25,
+     "reproduced": true,
+     "artefact": null,
+     "false_positive": false
+    },
+    {
+     "id": 804,
+     "pool_id": 17505,
+     "ts": "2026-12-08 11:00:00",
+     "stored_baseline": 3.2661896739889767e-05,
+     "stored_observed": 6.9752770961597e-09,
+     "gap_to_previous_h": 0.25,
+     "reproduced": true,
+     "artefact": null,
+     "false_positive": false
+    },
+    {
+     "id": 429,
+     "pool_id": 5772,
+     "ts": "2026-12-09 15:15:00",
+     "stored_baseline": 1.4266982237488702e-05,
+     "stored_observed": 5.644759121433858e-06,
+     "gap_to_previous_h": 0.25,
+     "reproduced": true,
+     "artefact": null,
+     "false_positive": false
+    },
+    {
+     "id": 167,
+     "pool_id": 843,
+     "ts": "2026-12-08 21:30:00",
+     "stored_baseline": 0.0007586872858187423,
+     "stored_observed": 6.677218098254126e-10,
+     "gap_to_previous_h": 0.25,
+     "reproduced": true,
+     "artefact": null,
+     "false_positive": false
+    },
+    {
+     "id": 661,
+     "pool_id": 12972,
+     "ts": "2026-12-06 05:45:00",
+     "stored_baseline": 8.476117790917129e-05,
+     "stored_observed": 6.06453507890916e-10,
+     "gap_to_previous_h": 0.25,
+     "reproduced": true,
+     "artefact": null,
+     "false_positive": false
+    },
+    {
+     "id": 361,
+     "pool_id": 4270,
+     "ts": "2026-12-05 06:45:00",
+     "stored_baseline": 2.2838340310331504e-05,
+     "stored_observed": 2.511491876826115e-09,
+     "gap_to_previous_h": 0.25,
+     "reproduced": true,
+     "artefact": null,
+     "false_positive": false
+    },
+    {
+     "id": 527,
+     "pool_id": 9445,
+     "ts": "2026-12-06 02:15:00",
+     "stored_baseline": 3.611898491102799e-05,
+     "stored_observed": 1.7481320295547816e-09,
+     "gap_to_previous_h": 0.25,
+     "reproduced": true,
+     "artefact": null,
+     "false_positive": false
+    },
+    {
+     "id": 462,
+     "pool_id": 6284,
+     "ts": "2026-12-08 19:30:00",
+     "stored_baseline": 2.4411727329190674e-05,
+     "stored_observed": 2.28332373350084e-09,
+     "gap_to_previous_h": 0.25,
+     "reproduced": true,
+     "artefact": null,
+     "false_positive": false
+    }
+   ]
+  },
+  "rolling_mean_x10": {
+   "sampled": 25,
+   "of": 172,
+   "stale": 0,
+   "reviewed": 25,
+   "reproduced": 25,
+   "artefacts": 0,
+   "false_positives": 0,
+   "false_positive_rate": 0.0,
+   "rows": [
+    {
+     "id": 372,
+     "pool_id": 4445,
+     "ts": "2026-12-09 21:15:00",
+     "stored_baseline": 293.59210748576197,
+     "stored_observed": 7053.68343984005,
+     "recomputed_baseline": 293.59210748576197,
+     "recomputed_observed": 7053.68343984005,
+     "history_h": 25.0,
+     "reproduced": true,
+     "artefact": null,
+     "false_positive": false
+    },
+    {
+     "id": 754,
+     "pool_id": 16133,
+     "ts": "2026-12-07 10:45:00",
+     "stored_baseline": 68.39815282380307,
+     "stored_observed": 1049.3904777367743,
+     "recomputed_baseline": 68.39815282380307,
+     "recomputed_observed": 1049.3904777367743,
+     "history_h": 43.25,
+     "reproduced": true,
+     "artefact": null,
+     "false_positive": false
+    },
+    {
+     "id": 410,
+     "pool_id": 5266,
+     "ts": "2026-12-04 13:45:00",
+     "stored_baseline": 24.72114239077588,
+     "stored_observed": 4490.7750023301915,
+     "recomputed_baseline": 24.72114239077588,
+     "recomputed_observed": 4490.7750023301915,
+     "history_h": 10.5,
+     "reproduced": true,
+     "artefact": null,
+     "false_positive": false
+    },
+    {
+     "id": 373,
+     "pool_id": 4445,
+     "ts": "2026-12-10 04:45:00",
+     "stored_baseline": 90.72822130847807,
+     "stored_observed": 1229.2763192686666,
+     "recomputed_baseline": 90.72822130847807,
+     "recomputed_observed": 1229.2763192686666,
+     "history_h": 32.5,
+     "reproduced": true,
+     "artefact": null,
+     "false_positive": false
+    },
+    {
+     "id": 674,
+     "pool_id": 13201,
+     "ts": "2026-12-09 22:45:00",
+     "stored_baseline": 5424.623867981822,
+     "stored_observed": 74452.95480691668,
+     "recomputed_baseline": 5424.623867981822,
+     "recomputed_observed": 74452.95480691668,
+     "history_h": 10.75,
+     "reproduced": true,
+     "artefact": null,
+     "false_positive": false
+    },
+    {
+     "id": 567,
+     "pool_id": 10087,
+     "ts": "2026-12-10 10:45:00",
+     "stored_baseline": 45.46944114431029,
+     "stored_observed": 1146.6597090760101,
+     "recomputed_baseline": 45.46944114431029,
+     "recomputed_observed": 1146.6597090760101,
+     "history_h": 80.5,
+     "reproduced": true,
+     "artefact": null,
+     "false_positive": false
+    },
+    {
+     "id": 183,
+     "pool_id": 1164,
+     "ts": "2026-12-07 17:30:00",
+     "stored_baseline": 2646.0434105018026,
+     "stored_observed": 32427.12832073694,
+     "recomputed_baseline": 2646.0434105018026,
+     "recomputed_observed": 32427.12832073694,
+     "history_h": 8.0,
+     "reproduced": true,
+     "artefact": null,
+     "false_positive": false
+    },
+    {
+     "id": 780,
+     "pool_id": 16780,
+     "ts": "2026-12-06 17:00:00",
+     "stored_baseline": 11.545475960957248,
+     "stored_observed": 4550.471400416353,
+     "recomputed_baseline": 11.545475960957248,
+     "recomputed_observed": 4550.471400416353,
+     "history_h": 24.0,
+     "reproduced": true,
+     "artefact": null,
+     "false_positive": false
+    },
+    {
+     "id": 588,
+     "pool_id": 10726,
+     "ts": "2026-12-06 12:45:00",
+     "stored_baseline": 1123.8246049477132,
+     "stored_observed": 36302.83469767969,
+     "recomputed_baseline": 1123.8246049477132,
+     "recomputed_observed": 36302.83469767969,
+     "history_h": 24.25,
+     "reproduced": true,
+     "artefact": null,
+     "false_positive": false
+    },
+    {
+     "id": 537,
+     "pool_id": 9567,
+     "ts": "2026-12-10 00:45:00",
+     "stored_baseline": 24.817337106041347,
+     "stored_observed": 83136.91899930347,
+     "recomputed_baseline": 24.817337106041347,
+     "recomputed_observed": 83136.91899930347,
+     "history_h": 68.5,
+     "reproduced": true,
+     "artefact": null,
+     "false_positive": false
+    },
+    {
+     "id": 716,
+     "pool_id": 14717,
+     "ts": "2026-12-11 14:45:00",
+     "stored_baseline": 0.0,
+     "stored_observed": 1423.2092670098314,
+     "recomputed_baseline": 0.0,
+     "recomputed_observed": 1423.2092670098314,
+     "history_h": 43.25,
+     "reproduced": true,
+     "artefact": null,
+     "false_positive": false
+    },
+    {
+     "id": 734,
+     "pool_id": 15735,
+     "ts": "2026-12-06 09:30:00",
+     "stored_baseline": 1.158878324026072,
+     "stored_observed": 1028.0630464901346,
+     "recomputed_baseline": 1.158878324026072,
+     "recomputed_observed": 1028.0630464901346,
+     "history_h": 19.0,
+     "reproduced": true,
+     "artefact": null,
+     "false_positive": false
+    },
+    {
+     "id": 170,
+     "pool_id": 877,
+     "ts": "2026-12-06 12:00:00",
+     "stored_baseline": 31.430422086216936,
+     "stored_observed": 1523.777551510253,
+     "recomputed_baseline": 31.430422086216936,
+     "recomputed_observed": 1523.777551510253,
+     "history_h": 7.75,
+     "reproduced": true,
+     "artefact": null,
+     "false_positive": false
+    },
+    {
+     "id": 564,
+     "pool_id": 10087,
+     "ts": "2026-12-07 18:15:00",
+     "stored_baseline": 77.46215770214678,
+     "stored_observed": 1164.5936353015531,
+     "recomputed_baseline": 77.46215770214678,
+     "recomputed_observed": 1164.5936353015531,
+     "history_h": 16.0,
+     "reproduced": true,
+     "artefact": null,
+     "false_positive": false
+    },
+    {
+     "id": 828,
+     "pool_id": 17937,
+     "ts": "2026-12-10 17:30:00",
+     "stored_baseline": 3954.549814771126,
+     "stored_observed": 201092.68540168524,
+     "recomputed_baseline": 3954.549814771126,
+     "recomputed_observed": 201092.68540168524,
+     "history_h": 3.0,
+     "reproduced": true,
+     "artefact": null,
+     "false_positive": false
+    },
+    {
+     "id": 556,
+     "pool_id": 10073,
+     "ts": "2026-12-07 22:00:00",
+     "stored_baseline": 0.24502130902550567,
+     "stored_observed": 4349.398158957878,
+     "recomputed_baseline": 0.24502130902550567,
+     "recomputed_observed": 4349.398158957878,
+     "history_h": 19.75,
+     "reproduced": true,
+     "artefact": null,
+     "false_positive": false
+    },
+    {
+     "id": 269,
+     "pool_id": 2859,
+     "ts": "2026-12-09 23:30:00",
+     "stored_baseline": 4744.728897333108,
+     "stored_observed": 1014116.5671705977,
+     "recomputed_baseline": 4744.728897333108,
+     "recomputed_observed": 1014116.5671705977,
+     "history_h": 27.0,
+     "reproduced": true,
+     "artefact": null,
+     "false_positive": false
+    },
+    {
+     "id": 243,
+     "pool_id": 2486,
+     "ts": "2026-12-07 18:45:00",
+     "stored_baseline": 6476.389675288917,
+     "stored_observed": 161074.61820574236,
+     "recomputed_baseline": 6476.389675288917,
+     "recomputed_observed": 161074.61820574236,
+     "history_h": 24.25,
+     "reproduced": true,
+     "artefact": null,
+     "false_positive": false
+    },
+    {
+     "id": 389,
+     "pool_id": 4718,
+     "ts": "2026-12-06 00:00:00",
+     "stored_baseline": 0.1256332675580432,
+     "stored_observed": 1384.9109137614537,
+     "recomputed_baseline": 0.1256332675580432,
+     "recomputed_observed": 1384.9109137614537,
+     "history_h": 22.75,
+     "reproduced": true,
+     "artefact": null,
+     "false_positive": false
+    },
+    {
+     "id": 338,
+     "pool_id": 3747,
+     "ts": "2026-12-10 17:45:00",
+     "stored_baseline": 32.74382389489791,
+     "stored_observed": 19537.99936662695,
+     "recomputed_baseline": 32.74382389489791,
+     "recomputed_observed": 19537.99936662695,
+     "history_h": 162.0,
+     "reproduced": true,
+     "artefact": null,
+     "false_positive": false
+    },
+    {
+     "id": 413,
+     "pool_id": 5266,
+     "ts": "2026-12-08 10:30:00",
+     "stored_baseline": 6.469828454322371,
+     "stored_observed": 2001.44419577631,
+     "recomputed_baseline": 6.469828454322371,
+     "recomputed_observed": 2001.44419577631,
+     "history_h": 103.25,
+     "reproduced": true,
+     "artefact": null,
+     "false_positive": false
+    },
+    {
+     "id": 294,
+     "pool_id": 3242,
+     "ts": "2026-12-07 20:15:00",
+     "stored_baseline": 58.53786039231232,
+     "stored_observed": 1247.5813796328466,
+     "recomputed_baseline": 58.53786039231232,
+     "recomputed_observed": 1247.5813796328466,
+     "history_h": 32.25,
+     "reproduced": true,
+     "artefact": null,
+     "false_positive": false
+    },
+    {
+     "id": 168,
+     "pool_id": 859,
+     "ts": "2026-12-09 09:00:00",
+     "stored_baseline": 60.85452965598848,
+     "stored_observed": 2979.733629107319,
+     "recomputed_baseline": 60.85452965598848,
+     "recomputed_observed": 2979.733629107319,
+     "history_h": 12.75,
+     "reproduced": true,
+     "artefact": null,
+     "false_positive": false
+    },
+    {
+     "id": 634,
+     "pool_id": 12199,
+     "ts": "2026-12-10 01:15:00",
+     "stored_baseline": 0.0,
+     "stored_observed": 1765.382714090572,
+     "recomputed_baseline": 0.0,
+     "recomputed_observed": 1765.382714090572,
+     "history_h": 19.25,
+     "reproduced": true,
+     "artefact": null,
+     "false_positive": false
+    },
+    {
+     "id": 384,
+     "pool_id": 4615,
+     "ts": "2026-12-08 20:15:00",
+     "stored_baseline": 40.95318614827096,
+     "stored_observed": 16104.23498726133,
+     "recomputed_baseline": 40.95318614827096,
+     "recomputed_observed": 16104.23498726133,
+     "history_h": 23.25,
+     "reproduced": true,
+     "artefact": null,
+     "false_positive": false
+    }
+   ]
+  }
+ },
+ "review_criteria": "a fixed random sample (seed 0) of stored events per method is recomputed from the raw candles and checked\n   for known artefacts. An event is counted as a false positive if it does not reproduce from stored data, or if it\n   is an artefact of how the data was assembled rather than unusual trading:\n     - volume spike: baseline window falls before the pool's first candle (too little history to be a baseline)\n     - price drop:   the \"previous\" traded candle is more than 6h earlier (a stale reference, not a sudden move)\n   Events whose launch has since left the cohort (e.g. re-validated as a secondary pool) are reported as stale results,\n   not as detector errors."
+}
