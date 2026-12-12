@@ -22,7 +22,7 @@ from backend.services.coingecko import CoinGeckoOnchain
 from backend.services.parsing import (is_solana_address, parse_ohlcv, parse_pool, parse_token_info,
                                       parse_token_observation)
 
-_LIVE_CACHE: dict[str, tuple[float, dict]] = {}
+_LIVE_CACHE: dict[tuple, tuple[float, dict]] = {}
 LIVE_TTL_S = 600
 
 
@@ -177,11 +177,49 @@ def db_profile(pool: Pool) -> dict:
 
 
 # ---------------------------------------------------------------------------------------------- live profile
-def live_profile(address: str) -> dict:
-    """Analyse any Solana token/pool on demand from CoinGecko (not stored in the research cohort)."""
+def complete_profile(prof: dict) -> dict:
+    """Stored profile + a first-6h analysis. Launches found by the live collector have snapshots but no stored candles,
+    so their early behaviour is computed on request from CoinGecko candles with the same code and fitted models.
+    `analysis` records where the result came from, or the real reason there is none."""
+    w = f"{WINDOW_H}h"
+    if prof["features"].get(w):
+        prof["analysis"] = {"source": "stored", "reason": None}
+        return prof
+    age_h = prof["launch"]["age_h"]
+    if age_h < WINDOW_H:
+        reason = f"This token is {age_h:.1f} hours old. The analysis needs its first {WINDOW_H} hours to finish."
+        prof["analysis"] = {"source": "unavailable", "reason": reason}
+        prof["fingerprint"] = {"status": "unavailable", "reason": reason}
+        return prof
+    try:
+        live = live_profile(prof["token"]["address"], prof["launch"]["pool_address"])
+    except Exception as e:
+        reason = f"CoinGecko candles could not be loaded just now ({type(e).__name__}). Reload to try again."
+        prof["analysis"] = {"source": "unavailable", "reason": reason}
+        prof["fingerprint"] = {"status": "unavailable", "reason": reason}
+        return prof
+    for k in ("features", "fingerprint", "assessment", "survival"):
+        prof[k] = live[k]
+    for k in ("series_15m", "series_1m"):
+        prof[k] = live[k] or prof[k]
+    prof["token_info"] = prof["token_info"] or live["token_info"]
+    prof["anomalies"] = sorted(prof["anomalies"] + live["anomalies"], key=lambda a: a["ts"])
+    if live["features"].get(w):
+        prof["analysis"] = {"source": "live", "as_of": live["generated_at"], "reason": None}
+    else:
+        reason = f"CoinGecko returned no candles for this token's first {WINDOW_H} hours."
+        prof["analysis"] = {"source": "unavailable", "reason": reason}
+        prof["fingerprint"] = {"status": "unavailable", "reason": reason}
+    return prof
+
+
+def live_profile(address: str, launch_pool: str | None = None) -> dict:
+    """Analyse any Solana token/pool on demand from CoinGecko (not stored in the research cohort).
+
+    `launch_pool` pins the pool SOLSCOPE saw launch; otherwise the oldest pool CoinGecko lists is used."""
     if not is_solana_address(address):
         raise ValueError("Not a valid Solana address")
-    hit = _LIVE_CACHE.get(address)
+    hit = _LIVE_CACHE.get((address, launch_pool))
     if hit and time.time() - hit[0] < LIVE_TTL_S:
         return hit[1]
     s = get_settings()
@@ -208,13 +246,19 @@ def live_profile(address: str) -> dict:
         tattr = titem.get("attributes", {})
         tobs = parse_token_observation(titem) if titem else {}
         mig = tobs.get("migrated_pool_address")
-        launch = min((p for p in pools if p["pool_created_at"] and p["address"] != mig),
+        pinned = next((p for p in pools if p["address"] == launch_pool and p["pool_created_at"]), None)
+        if launch_pool and pinned is None:  # token_pools lists the top pools only; a drained launch pool can drop out
+            pinned = parse_pool(cg.pool(net, launch_pool)["data"]) | {"reserve_usd": None, "volume_h24": None}
+            calls.append("pool")
+            pools.append(pinned)
+        launch = pinned or min((p for p in pools if p["pool_created_at"] and p["address"] != mig),
                      key=lambda p: p["pool_created_at"], default=None) or pools[0]
         lp = tattr.get("launchpad_details") or {}
         grad_at = pd.Timestamp(lp["completed_at"]).tz_localize(None) if lp.get("completed_at") else None
         t0 = pd.Timestamp(launch["pool_created_at"])
         now = pd.Timestamp(utcnow())
         frames1, frames15 = [], []
+        mig = mig if mig != launch["address"] else None
         series_pools = [(1, launch["address"], t0)] + ([(2, mig, grad_at or t0)] if mig else [])
         for pid, addr, start in series_pools:
             before = int((start + pd.Timedelta(minutes=1000) - pd.Timestamp("1970-01-01")).total_seconds())
@@ -239,7 +283,9 @@ def live_profile(address: str) -> dict:
             feats[f"{w}h"] = {k: _clean(v) for k, v in early_features(s1, t0, w, grad_at).items()}
     f6 = feats.get(f"{WINDOW_H}h")
     fp = fingerprint(f6, b) if f6 else {"status": "unavailable",
-                                         "reason": f"token is younger than {WINDOW_H}h; fingerprint needs the first {WINDOW_H}h"}
+                                         "reason": (f"This token is {age_h:.1f} hours old. The analysis needs its first "
+                                                    f"{WINDOW_H} hours to finish.") if age_h < WINDOW_H else
+                                                   f"CoinGecko returned no candles for this token's first {WINDOW_H} hours."}
     p = _p_dormant(f6, b) if f6 else None
     row = dict(f6 or {})
     if info:
@@ -266,6 +312,8 @@ def live_profile(address: str) -> dict:
         "observations": [], "trades": [], "features": feats, "fingerprint": fp, "assessment": assessment,
         "survival": {"activity_so_far": outcome} if outcome else None,
         "anomalies": anomalies, "token_info": info, "verifications": [],
+        "analysis": {"source": "live" if f6 else "unavailable", "as_of": utcnow().isoformat() + "Z",
+                     "reason": None if f6 else fp["reason"]},
     }
-    _LIVE_CACHE[address] = (time.time(), result)
+    _LIVE_CACHE[(address, launch_pool)] = (time.time(), result)
     return result

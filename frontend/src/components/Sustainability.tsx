@@ -63,7 +63,7 @@ export function LiquiditySustainability() {
       {d && (
         <div className="grid g2 section">
           <Card title={<>Retention by venue <Tag k="derived" /></>} sub="Pools compared within the same launch venue; n and observation coverage shown for each.">
-            <div className="table-wrap"><table><thead><tr><th>DEX</th><th className="r">Pools</th><th className="r">Events</th><th className="r">Median retention now</th><th className="r">At 24h (n)</th><th className="r">Median drawdown</th></tr></thead>
+            <div className="table-wrap"><table><thead><tr><th>DEX</th><th className="r">Pools</th><th className="r">Events</th><th className="r">Retention now</th><th className="r">At 24h (n)</th><th className="r">Median drawdown</th></tr></thead>
               <tbody>{d.by_dex.map((x: Any) => (
                 <tr key={x.dex}><td>{x.dex}</td><td className="r num">{x.n}</td><td className="r num">{x.events}</td>
                   <td className="r num" style={{ color: x.median_retention_now < 50 ? DOWN : undefined }}>{r1(x.median_retention_now)}</td>

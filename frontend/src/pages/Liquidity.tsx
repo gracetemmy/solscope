@@ -76,11 +76,11 @@ export default function Liquidity() {
   const dexOpt = useMemo(() => data && {
     tooltip: { ...EC.tooltip, trigger: "axis", axisPointer: { type: "shadow" }, formatter: (p: Any[]) => { const d = data.by_dex[p[0].dataIndex];
       return `<b>${d.dex_id}</b><br/>Total liquidity: <b>${usd(d.total)}</b><br/>Median: ${usd(d.median)}<br/>Launches: ${d.n.toLocaleString()}`; } },
-    grid: { left: 110, right: 50, top: 6, bottom: 20 },
+    grid: { left: 110, right: 62, top: 6, bottom: 20 },
     xAxis: { type: "log", ...axis({ axisLabel: { show: false }, axisLine: { show: false } }) },
     yAxis: { type: "category", inverse: true, data: data.by_dex.map((d: Any) => d.dex_id), ...axis({ axisLine: { show: false } }) },
     series: [{ type: "bar", data: data.by_dex.map((d: Any) => Math.max(1, d.median)), barWidth: 12, name: "Median liquidity",
-      itemStyle: { color: SERIES[2], borderRadius: [0, 4, 4, 0] }, showBackground: true, backgroundStyle: { color: "rgba(255,255,255,0.03)", borderRadius: 4 }, label: { show: true, position: "right", color: EC.text, fontSize: 10, formatter: (p: Any) => usd(p.value) } }],
+      itemStyle: { color: SERIES[2], borderRadius: [0, 4, 4, 0] }, showBackground: true, backgroundStyle: { color: "rgba(255,255,255,0.03)", borderRadius: 4 }, label: { show: true, position: "right", color: EC.text, fontSize: 10, formatter: (p: Any) => usd(data.by_dex[p.dataIndex].median) } }], // bars start at $1 (log axis); the label is the real median
   }, [data]);
 
   const resOpt = useMemo(() => data && {
@@ -153,12 +153,12 @@ export default function Liquidity() {
           </Card>
           <Card title={<>Liquidity deterioration events <Tag k="derived" /></>} sub={`Drops of ${pct(Number(thr))} or more between consecutive snapshots, from at least ${usd(Number(minBase))}. Click to locate on the chart.`}>
             {!data ? <Skeleton h={200} /> : !data.events.length ? <Empty title="No events at this threshold" /> : (
-              <div className="table-wrap" style={{ maxHeight: 300 }}><table><thead><tr><th>Pool</th><th>When (UTC)</th><th className="r">Before → after</th><th className="r">Change</th></tr></thead>
+              <div className="table-wrap" style={{ maxHeight: 300 }}><table><thead><tr><th>Pool, time (UTC)</th><th className="r">Before → after</th></tr></thead>
                 <tbody>{data.events.map((e: Any, i: number) => (
                   <tr key={i} className={`clickable ${hl === e.ts && pool === e.pool_address ? "sel" : ""}`} onClick={() => { setPool(e.pool_address); setHl(e.ts); }}>
-                    <td className="small">{e.name}</td><td className="num small">{e.ts.slice(5, 16)}</td>
-                    <td className="r num small">{usd(e.before_usd)} → {usd(e.after_usd)}</td><td className="r num" style={{ color: DOWN }}>{pctSigned(e.change * 100, 0)}</td></tr>))}</tbody></table></div>)}
-            <div className="note">When a bonding-curve pool graduates, its liquidity moves to a new pool. That shows up here as a drop, but it is a migration, not a withdrawal.</div>
+                    <td className="small">{e.name}<div className="num muted">{e.ts.slice(5, 16)}</div></td>
+                    <td className="r num small">{usd(e.before_usd)} → {usd(e.after_usd)}<div style={{ color: DOWN }}>{pctSigned(e.change * 100, 0)}</div></td></tr>))}</tbody></table></div>)}
+            <div className="note">When a bonding-curve pool graduates, its liquidity moves to a new pool. That is a migration, not a withdrawal, so it is not listed{data?.graduations_excluded ? ` (${data.graduations_excluded} left out at this threshold)` : ""}.</div>
           </Card>
         </div>
       </div>

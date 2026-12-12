@@ -9,7 +9,7 @@ from fastapi import APIRouter, HTTPException, Query
 from sqlalchemy import func, select, text
 
 from backend.analytics.pipeline import SUMMARY_PATH
-from backend.analytics.profile import db_profile, find_launch, live_profile
+from backend.analytics.profile import complete_profile, db_profile, find_launch, live_profile
 from backend.config import get_settings
 from backend.database.models import ApiCall, MarketObservation, Pool
 from backend.database.session import data_now, get_engine, session, utcnow
@@ -157,7 +157,7 @@ def token(address: str, live: bool = False):
     if not live:
         p = find_launch(address)
         if p is not None and p.pool_created_at is not None:
-            return db_profile(p)
+            return complete_profile(db_profile(p))
     try:
         return live_profile(address)
     except LookupError as e:
@@ -238,7 +238,7 @@ def compare(ids: str):
             continue
         out.append({"address": a, "token": p["token"], "launch": p["launch"], "features": p["features"],
                     "fingerprint": {k: p["fingerprint"].get(k) for k in ("cluster_label", "neighbour_outcomes")},
-                    "assessment": p["assessment"], "survival": p["survival"], "series_15m": p["series_15m"],
+                    "assessment": p["assessment"], "survival": p["survival"], "analysis": p["analysis"], "series_15m": p["series_15m"],
                     "n_anomalies": len(p["anomalies"])})
     return {"tokens": out}
 

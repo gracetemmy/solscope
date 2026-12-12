@@ -8,6 +8,7 @@ import { type Any, Card, FEATURE_NAMES, SERIES, Tag, num, price, usd, useApi, wh
 const TYPES = ["Volume spike", "Price collapse", "Unusual early profile", "Liquidity drop"];
 const SEV = ["high", "medium", "low"];
 const NONE: number[] = [];
+const NO_CANDLES: never[] = [];
 const SEV_ICON: Record<string, string> = { high: "▲", medium: "!", low: "•" };
 
 function fmtVal(a: Any, v: number | null) {
@@ -29,7 +30,8 @@ function Investigation({ id }: { id: number }) {
   if (!data) return <Skeleton h={400} />;
   const a = data.anomaly;
   const t = Math.floor(Date.parse(a.observation_ts.endsWith("Z") ? a.observation_ts : a.observation_ts + "Z") / 1000);
-  const flagged = data.series.find((c: Any) => c.t === t) ? [t] : NONE;
+  const isLiq = a.metric === "reserve_usd";
+  const flagged = (isLiq ? data.liquidity : data.series).find((c: Any) => c.t === t) ? [t] : NONE;
   const metric = a.metric === "volume_15m_usd" ? "volume" : "price";
   return (
     <div>
@@ -50,8 +52,10 @@ function Investigation({ id }: { id: number }) {
       {a.details?.top_features && (
         <table style={{ marginBottom: 10 }}><thead><tr><th>Feature</th><th className="r">Deviation (SD)</th><th>Direction</th></tr></thead>
           <tbody>{a.details.top_features.map((f: Any) => <tr key={f.feature}><td>{FEATURE_NAMES[f.feature] ?? f.feature}</td><td className="r num">{f.z}</td><td>{f.direction}</td></tr>)}</tbody></table>)}
-      <div className="small muted" style={{ margin: "10px 0 6px" }}>Metric history around the observation ({data.resolution_min}-min candles). {data.metric_note}</div>
-      {data.series.length ? <PriceChart candles={data.series} metric={metric} kind={metric === "price" ? "candle" : "line"} height={280}
+      <div className="small muted" style={{ margin: "10px 0 6px" }}>Metric history around the observation ({isLiq ? `${data.liquidity.length} snapshots` : `${data.resolution_min}-min candles`}). {data.metric_note}</div>
+      {isLiq ? (data.liquidity.length > 1 ? <PriceChart candles={NO_CANDLES} liquidity={data.liquidity} metric="liquidity" kind="line" height={280} resolutionMin={15} markers={flagged} />
+        : <Empty title="Only one snapshot of this pool is stored" />)
+        : data.series.length ? <PriceChart candles={data.series} metric={metric} kind={metric === "price" ? "candle" : "line"} height={280}
                                         resolutionMin={data.resolution_min} markers={flagged} />
         : <Empty title="No stored candles around this observation" />}
       <div className="note">An anomaly is a statistically unusual observation. It is not evidence of fraud or manipulation.</div>

@@ -121,9 +121,12 @@ export default function PriceChart({ candles, metric, kind, multiplier = 1, liqu
     }
     main.setData(rows);
     volSeries?.setData(volRows);
-    chart.timeScale().fitContent();
+    // explicit full range: fitContent() measures the container, which may not have its final width yet
+    const range = { from: -0.5, to: rows.length - 0.5 + Math.max(0.5, rows.length * 0.03) };
+    const fit = () => chart.timeScale().setVisibleLogicalRange(range);
+    fit();
     const addMarkers = () => {
-      if (markers.length && metric !== "liquidity") {
+      if (markers.length) {
         createSeriesMarkers(main, markers.map((t) => ({ time: t as UTCTimestamp, position: "aboveBar" as const,
           color: "#f0b429", shape: "arrowDown" as const, text: "flagged" })));
       }
@@ -131,7 +134,6 @@ export default function PriceChart({ candles, metric, kind, multiplier = 1, liqu
     let raf = 0;
     if (revealing) {
       // draw the series in from left to right with the full time range already laid out
-      const range = chart.timeScale().getVisibleLogicalRange();
       const t0 = performance.now();
       const step = (now: number) => {
         const k = Math.min(1, (now - t0) / REVEAL_MS);
@@ -139,18 +141,18 @@ export default function PriceChart({ candles, metric, kind, multiplier = 1, liqu
         const n = Math.max(2, Math.ceil(rows.length * e));
         main.setData(rows.slice(0, n));
         volSeries?.setData(volRows.slice(0, n));
-        if (range) chart.timeScale().setVisibleLogicalRange(range);
+        fit();
         if (k < 1) raf = requestAnimationFrame(step);
         else {
           revealing = false; main.setData(rows); volSeries?.setData(volRows);
           chart.priceScale("right").applyOptions({ autoScale: true });
-          if (range) chart.timeScale().setVisibleLogicalRange(range); addMarkers();
+          fit(); addMarkers();
         }
       };
       main.setData(rows.slice(0, 2)); volSeries?.setData(volRows.slice(0, 2));
-      if (range) chart.timeScale().setVisibleLogicalRange(range);
+      fit();
       raf = requestAnimationFrame(step);
-    } else addMarkers();
+    } else { addMarkers(); raf = requestAnimationFrame(fit); }
     const idx = new Map<number, number>(data.map((d: any, i) => [d.time as number, i]));
     const onMove = (p: MouseEventParams) => {
       if (!p.time || !p.point || p.point.x < 0 || p.point.y < 0) { setTip(null); return; }
@@ -176,7 +178,7 @@ export default function PriceChart({ candles, metric, kind, multiplier = 1, liqu
       setTip({ x: p.point.x > w - 220 ? p.point.x - 210 : p.point.x + 16, y: 10, rows, title: fmtTime(p.time as number, resolutionMin) });
     };
     chart.subscribeCrosshairMove(onMove);
-    onReady?.({ reset: () => { chart.timeScale().fitContent(); chart.priceScale("right").applyOptions({ autoScale: true }); } });
+    onReady?.({ reset: () => { fit(); chart.priceScale("right").applyOptions({ autoScale: true }); } });
     return () => { cancelAnimationFrame(raf); chart.unsubscribeCrosshairMove(onMove); chart.remove(); chartRef.current = null; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data, metric, kind, log, resolutionMin, height, markers.join(","), live]);

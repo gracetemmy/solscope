@@ -3,7 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import EChart, { EC, axis } from "../components/EChart";
 import { KMChart } from "../charts";
 import { Avatar, Empty, Skeleton, Tabs } from "../components/ui";
-import { Radar } from "./TokenProfile";
+import { Radar, wrapAxis } from "./TokenProfile";
 import TokenPicker from "../components/TokenPicker";
 import { type Any, Card, FEATURE_NAMES, SERIES, Tag, hours, num, pct, usd, useApi, type TokenRef } from "../lib";
 
@@ -21,6 +21,7 @@ export default function Fingerprints() {
 
   const labels: Record<number, string> = proj.data?.clusters ?? {};
   const ids = Object.keys(labels).map(Number).sort();
+  const order = useMemo(() => ids.map((i) => labels[i]), [proj.data]); // eslint-disable-line react-hooks/exhaustive-deps -- same colour per group in every chart
   const matches = useMemo(() => {
     const q = find.trim().toLowerCase();
     if (!q || !proj.data) return [];
@@ -67,7 +68,7 @@ export default function Fingerprints() {
       tooltip: { ...EC.tooltip, trigger: "item" },
       legend: { bottom: 0, textStyle: { color: EC.text, fontSize: 11 }, icon: "roundRect", itemWidth: 12, itemHeight: 4 },
       radar: { indicator: d.axes.map((a: Any) => ({ name: a.label, max: 100 })), radius: "62%", center: ["50%", "46%"],
-        axisName: { color: EC.text, fontSize: 11 }, splitLine: { lineStyle: { color: EC.grid } }, splitArea: { show: false }, axisLine: { lineStyle: { color: EC.grid } } },
+        axisName: { color: EC.text, fontSize: 11, formatter: wrapAxis }, splitLine: { lineStyle: { color: EC.grid } }, splitArea: { show: false }, axisLine: { lineStyle: { color: EC.grid } } },
       series: [{ type: "radar", data: ids.filter((c) => d.cluster_median[labels[c]]).map((c) => ({ name: labels[c],
         value: d.axes.map((a: Any) => d.cluster_median[labels[c]][a.key]), lineStyle: { color: SERIES[c], width: 2 }, itemStyle: { color: SERIES[c] },
         areaStyle: { color: SERIES[c], opacity: 0.06 } })) }],
@@ -75,6 +76,7 @@ export default function Fingerprints() {
   }, [radarAll.data, labels]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const f = fpr.data;
+  const mapH = window.innerWidth > 1100 ? 960 : 460; // fills the card beside the cluster panel
   const km = f?.evaluation.filter((e: Any) => e.method === "kmeans") ?? [];
   const hd = f?.evaluation.find((e: Any) => e.method === "hdbscan");
   const c = cd.data;
@@ -91,7 +93,7 @@ export default function Fingerprints() {
         <Card title={<>Behaviour cluster map <Tag k="model">PCA of first-6h features</Tag></>}
               sub="Scroll to zoom, drag to pan, click legend items to hide groups, click a dot to open the token."
               right={<div className="fsearch" style={{ width: 280 }}><input value={find} onChange={(e) => setFind(e.target.value)} placeholder="Highlight symbol or mint" aria-label="Highlight a token" /></div>}>
-          {!option ? <Skeleton h={520} /> : <EChart option={option} height={520}
+          {!option ? <Skeleton h={mapH} /> : <EChart option={option} height={mapH}
             onClick={(x) => x.data?.p?.token_address && nav(`/token/${x.data.p.token_address}?tab=behaviour`)}
             events={{ legendselectchanged: (e: Any) => setHidden(Object.fromEntries(Object.entries(e.selected).map(([k, v]) => [k, !v]))) }} />}
           {find && <div className="note">{matches.length ? `${matches.length} match${matches.length > 1 ? "es" : ""} highlighted.` : "No plotted launch matches. Only launches with ≥ $100 first-6h volume are on the map."}</div>}
@@ -138,7 +140,7 @@ export default function Fingerprints() {
 
       <div className="grid g2 section">
         <Card title={<>Activity after 6h, by group <Tag k="derived" /></>} sub="Landmark analysis: only launches still trading at 6h enter, so groups are compared fairly. Groups are defined from the first 6h; outcomes are observed afterwards.">
-          {sv.data ? <KMChart km={{ ...sv.data.by_cluster, landmark: true }} maxH={72} showCI={false} /> : <Skeleton h={280} />}
+          {sv.data ? <KMChart km={{ ...sv.data.by_cluster, landmark: true }} order={order} maxH={72} showCI={false} /> : <Skeleton h={280} />}
         </Card>
         <Card title="How many groups? Model selection" sub="k chosen by highest silhouette among stable solutions (bootstrap ARI ≥ 0.8, smallest group ≥ 3%). HDBSCAN shown for comparison.">
           {f && <div className="table-wrap"><table><thead><tr><th>Method</th><th className="r">k</th><th className="r">Silhouette ↑</th><th className="r">Davies–Bouldin ↓</th><th className="r">Stability (ARI)</th><th className="r">Smallest</th></tr></thead>

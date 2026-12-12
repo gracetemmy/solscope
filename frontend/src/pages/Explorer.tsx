@@ -35,7 +35,7 @@ export default function Explorer({ tokens, title, intro }: { tokens?: string; ti
     <div>
       <div className="page-head"><div className="eyebrow">Intelligence · Launch universe</div>
         <h1>{title ?? "Token explorer"}</h1>
-        <p>{intro ?? "Every analysed Solana launch with its latest CoinGecko market snapshot. Sort any column, filter, and click a row for the full intelligence profile."}</p>
+        <p>{intro ?? "Every analysed Solana launch, plus the launches SOLSCOPE is tracking live, each with its latest CoinGecko market snapshot. Sort any column, filter, and click a row for the full intelligence profile."}</p>
       </div>
       <Card>
         <div className="filters">

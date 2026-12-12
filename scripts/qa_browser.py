@@ -82,9 +82,9 @@ def run(base: str, demo_port: int | None, shots: str | None) -> int:
 
         # ------------------------------------------------------------------ chart animation, reduced motion, resize (token chart)
         # a launch that traded recently: the reveal needs a series with more than a few candles
-        addr = api.get("/api/market", params={"sort": "volume_h24", "size": 5, "cohort": "live_panel"}).json()["rows"] or \
-            api.get("/api/market", params={"sort": "volume_h24", "size": 5}).json()["rows"]
-        addr = addr[0]["token_address"]
+        rows = api.get("/api/market", params={"sort": "volume_h24", "size": 25}).json()["rows"]
+        addr = next(r["token_address"] for r in rows
+                    if len(api.get(f"/api/token/{r['token_address']}/chart", params={"tf": "7d"}).json()["candles"]) >= 50)
         page.goto(f"{base}/token/{addr}?tab=chart")
         page.locator(".pchart canvas").first.wait_for(timeout=30000)
         page.wait_for_timeout(120)

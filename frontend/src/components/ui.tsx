@@ -101,6 +101,7 @@ export function Reveal({ children, delay = 0, className, as = "div" }:
 
 export function Change({ v, digits = 2 }: { v: number | null | undefined; digits?: number }) {
   if (v === null || v === undefined || !Number.isFinite(v)) return <span className="muted">—</span>;
+  if (Math.abs(v) < 0.5 * 10 ** -digits) return <span className="chg muted">{(0).toFixed(digits)}%</span>;
   return <span className={`chg ${v >= 0 ? "up" : "down"}`}>{v >= 0 ? "▲" : "▼"} {pctSigned(Math.abs(v), digits).replace("+", "")}</span>;
 }
 
