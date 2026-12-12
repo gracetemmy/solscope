@@ -361,7 +361,7 @@ export default function Overview() {
         src: <><Tag k="model" /> k-means on first-6h behaviour features</> });
     }
     const lo = data.liquidity_outliers;
-    if (lo && lo.n_pools && data.n === data.n_total) out.push({
+    if (lo && lo.n_pools && data.n === data.n_total && lo.cohort_launches === data.n) out.push({
       fig: usd(lo.counter_asset_usd), to: ex({ sort: "reserve_usd" }),
       title: <>is all the SOL and USDC behind {usd(lo.reported_usd)} of reported liquidity</>,
       body: <>{lo.n_pools} launches each report at least {usd(lo.min_reserve_usd)}, {pct(lo.share_of_total, 0)} of the cohort total. Almost all of it is the
