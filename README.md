@@ -117,9 +117,9 @@ pip install -r requirements.txt           # add -r requirements-dev.txt for test
 cp .env.example .env                      # add COINGECKO_API_KEY and set COINGECKO_API_TIER=pro (sampling uses megafilter, an Analyst endpoint)
 ```
 
-**Quick start** (about 10 minutes, roughly 600 CoinGecko calls):
+**Quick start** (about 10 minutes, roughly 900 CoinGecko calls):
 ```bash
-python -m scripts.backfill_history --launches 200   # a random historical cohort (about 3 calls per launch)
+python -m scripts.backfill_history --launches 200   # a random historical cohort (about 4 calls per launch)
 python -m scripts.run_analysis                      # features, clusters, anomalies, survival, models
 python -m scripts.run_live                          # collector + site at http://localhost:8000 (Ctrl+C to stop)
 ```

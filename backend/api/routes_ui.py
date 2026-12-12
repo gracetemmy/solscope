@@ -263,7 +263,7 @@ def _liquidity_outliers() -> dict | None:
     if not f.exists():
         return None
     d = json.loads(f.read_text(encoding="utf-8"))
-    return {**d["headline"], "generated_at": d["generated_at"], "source": d["source"]}
+    return {**d["headline"], "cohort_launches": d["cohort_launches"], "generated_at": d["generated_at"], "source": d["source"]}
 
 
 @router.get("/cohort")
