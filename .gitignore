@@ -1,0 +1,42 @@
+# Secrets — never commit
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Data (collected locally; CoinGecko data is not republished here, only our own aggregate results)
+data/raw/*
+data/processed/*
+!data/processed/analysis_summary.json
+!data/processed/anomaly_sensitivity.json
+!data/processed/liquidity_outliers.json
+!data/raw/.gitkeep
+!data/processed/.gitkeep
+*.db
+*.db.gz
+data/samples/
+*.db-journal
+*.db-wal
+*.db-shm
+logs/
+
+# Frontend
+node_modules/
+node_modules/.vite/
+.vercel/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+logs_bg_stdout.txt
+data/sol_cache.json
+.ruff_cache/

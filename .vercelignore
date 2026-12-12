@@ -1,0 +1,20 @@
+# Allow-list: nothing is uploaded unless named here (.env, the working database and logs never are).
+/*
+!/api
+!/backend
+!/models
+!/vercel.json
+!/requirements.txt
+!/.python-version
+!/frontend
+/frontend/*
+!/frontend/dist
+!/data
+/data/*
+!/data/solscope_demo.db.gz
+!/data/processed
+/data/processed/*
+!/data/processed/analysis_summary.json
+!/data/processed/anomaly_sensitivity.json
+!/data/processed/liquidity_outliers.json
+__pycache__

@@ -1,0 +1,9 @@
+-r requirements.txt
+pytest>=8.0
+# notebooks (python -m scripts.build_notebooks)
+matplotlib>=3.9
+nbformat>=5.10
+nbclient>=0.10
+ipykernel>=6.29
+# browser checks (use the installed Microsoft Edge)
+playwright>=1.50
