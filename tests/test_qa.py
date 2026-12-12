@@ -194,3 +194,26 @@ def test_panel_token_is_analysed_live(monkeypatch):
     monkeypatch.setattr(profile, "live_profile", lambda mint, pool: live)
     p = profile.complete_profile(_bare_profile(50.0))
     assert p["analysis"]["source"] == "live" and p["fingerprint"]["cluster_label"] == "X" and p["series_15m"]
+
+
+def test_snapshot_base_plus_delta_rebuilds_the_export(tmp_path):
+    import sqlite3
+    from backend import snapshot as S
+
+    def build(path, rows, logs):
+        c = sqlite3.connect(path)
+        c.execute("CREATE TABLE pools (id INTEGER PRIMARY KEY, address TEXT UNIQUE, v REAL)")
+        c.execute("CREATE TABLE log (a TEXT, b TEXT, PRIMARY KEY (a, b))")  # no single integer key
+        c.executemany("INSERT INTO pools VALUES (?,?,?)", rows)
+        c.executemany("INSERT INTO log VALUES (?,?)", logs)
+        c.commit(); c.close()
+    old, new, delta, out = (tmp_path / n for n in ("old.db", "new.db", "delta.db", "out.db"))
+    build(old, [(1, "A", 1.0), (2, "B", None), (3, "C", 3.0)], [("x", "1")])
+    build(new, [(1, "A", 1.0), (2, "C", 9.0), (4, "D", None)], [("y", "2")])  # changed, deleted, added, unique value moved
+    assert S.make_delta(old, new, delta)
+    S.gzip_file(old, tmp_path / "b.gz"); S.gzip_file(delta, tmp_path / "d.gz")
+    S.restore(tmp_path / "b.gz", tmp_path / "d.gz", out)
+    assert S.differences(new, out) == {}
+    assert S.differences(new, old) != {}
+    c = sqlite3.connect(new); c.execute("ALTER TABLE pools ADD COLUMN w REAL"); c.commit(); c.close()
+    assert not S.make_delta(old, new, delta)  # structure changed: a new base is required

@@ -133,7 +133,7 @@ export default function Liquidity() {
 
       <div className="grid ov-grid">
         <Card title={<>Historical liquidity <Tag k="obs" /></>} sub={ps.data ? <>{ps.data.name} · <Link to={`/token/${ps.data.address}`}>open token →</Link> · click a point for its data</> : "Select a live-panel pool"}>
-          {ps.loading && !ps.data ? <Skeleton h={300} /> : histOpt ? <EChart option={histOpt} height={300} onClick={(p) => { const d = series.find((x) => x.t * 1000 === p.data?.[0]); if (d) setPicked(d); }} />
+          {ps.loading && !ps.data ? <Skeleton h={420} /> : histOpt ? <EChart option={histOpt} height={420} onClick={(p) => { const d = series.find((x) => x.t * 1000 === p.data?.[0]); if (d) setPicked(d); }} />
             : <Empty title="Not enough snapshots in this range" />}
           {chgOpt && <><div className="small muted" style={{ marginTop: 6 }}>Change between consecutive snapshots</div><EChart option={chgOpt} height={130} onClick={(p) => { const d = series.find((x) => x.t * 1000 === p.data?.[0]); if (d) setPicked(d); }} /></>}
         </Card>

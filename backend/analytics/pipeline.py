@@ -17,6 +17,7 @@ from sklearn.cluster import KMeans
 from sqlalchemy import delete, func, select
 
 from backend.analytics import models as M
+from backend.analytics.liquidity import LAUNCHPAD_DEXES
 from backend.analytics.dataset import load_candles, load_launches, load_panel_observations, stitch
 from backend.analytics.features import (ACTIVITY_MIN_USD, DORMANCY_HOURS, FEATURE_VERSION, FEATURES,
                                         build_feature_table)
@@ -79,6 +80,29 @@ def assess(row: dict, ref: dict[str, np.ndarray], p_dormant: float | None) -> di
             "model_p_activity_ends_before_24h": p_dormant, "model_note": model_note}
 
 
+def _curve_pools() -> set[int]:
+    """Bonding-curve pools: their liquidity moves when the token graduates, so falls there are not anomalies."""
+    with session() as s:
+        return {p for p, in s.execute(select(Pool.id).where(Pool.dex_id.in_(LAUNCHPAD_DEXES)))}
+
+
+def refresh_panel_anomalies() -> int:
+    """Add liquidity falls seen since the last full analysis, with the same rule. Existing events and the fitted models
+    are untouched, so this is safe to run every hour. Returns how many events were added."""
+    events = M.panel_anomalies(load_panel_observations(), _curve_pools())
+    now = utcnow()
+    with session() as s:
+        known = {(p, pd.Timestamp(t)) for p, t in s.execute(select(AnomalyEvent.pool_id, AnomalyEvent.observation_ts)
+                                                            .where(AnomalyEvent.method == "snapshot_drop_50pct"))}
+        new = [e for e in events if (int(e["pool_id"]), pd.Timestamp(e["ts"])) not in known]
+        for e in new:
+            s.add(AnomalyEvent(pool_id=int(e["pool_id"]), detected_at=now, observation_ts=pd.Timestamp(e["ts"]).to_pydatetime(),
+                               metric=e["metric"], baseline_value=e["baseline"], observed_value=e["observed"], score=None,
+                               method=e["method"], reason=e["reason"], details=None))
+        s.commit()
+    return len(new)
+
+
 def run() -> dict:
     init_db()
     t_start = utcnow()
@@ -120,10 +144,7 @@ def run() -> dict:
             for e in M.series_anomalies(s15[r.pool_id], r.t0):
                 series_events.append({"pool_id": r.pool_id, **e})
     panel_obs = load_panel_observations()
-    with session() as s:
-        bc_pools = {p for p, in s.execute(select(Pool.id).where(Pool.dex_id.in_(["pump-fun", "meteora-dbc",
-                                                                                   "raydium-launchlab"])))}
-    panel_events = M.panel_anomalies(panel_obs, bc_pools)
+    panel_events = M.panel_anomalies(panel_obs, _curve_pools())
 
     # ---------------- survival
     F6["launch_day"] = F6["t0"].dt.strftime("%Y-%m-%d")

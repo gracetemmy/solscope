@@ -269,7 +269,7 @@ def market(search: str | None = None, cluster: str | None = None, cohort: str | 
                        "dex": full.dex_id.value_counts().head(12).index.tolist()},
             "snapshot_note": "Price, liquidity, FDV, 24h volume and 24h change are the latest CoinGecko pool snapshot "
                              "SOLSCOPE stored for each launch (see observed_at). Sparklines are stored 15-minute closes. "
-                             "Live-panel launches have no stored candles: open one to analyse its behaviour."}
+                             "Live-panel launches are not scored in bulk: open one to analyse its behaviour."}
 
 
 # ------------------------------------------------------------------------------------------- filtered cohort overview

@@ -61,7 +61,7 @@ export function LiquiditySustainability() {
             <div className="foot">{d.definition.event} · {d.n_pools - d.n_events} censored</div></div>
         </div>)}
       {d && (
-        <div className="grid g2 section">
+        <div className="grid g2 wide section" style={{ alignItems: "start" }}>
           <Card title={<>Retention by venue <Tag k="derived" /></>} sub="Pools compared within the same launch venue; n and observation coverage shown for each.">
             <div className="table-wrap"><table><thead><tr><th>DEX</th><th className="r">Pools</th><th className="r">Events</th><th className="r">Retention now</th><th className="r">At 24h (n)</th><th className="r">Median drawdown</th></tr></thead>
               <tbody>{d.by_dex.map((x: Any) => (
@@ -77,7 +77,7 @@ export function LiquiditySustainability() {
             <div className="note">{ord.definition}</div>
           </Card>
         </div>)}
-      {d && (
+      {d && (<div className="section">
         <Card title={<>Lowest retention in the panel <Tag k="obs" /></>} sub="Each row is one pool's first and latest SOLSCOPE snapshot. Click to open the token.">
           {!worst.length ? <Empty title="No pools yet" /> : (
             <div className="table-wrap" style={{ maxHeight: 340 }}><table><thead><tr><th>Pool</th><th>DEX</th><th className="r">Initial</th><th className="r">Latest</th><th className="r">Retention</th><th className="r">Max drawdown</th><th className="r">Observed</th><th>Event</th></tr></thead>
@@ -88,7 +88,7 @@ export function LiquiditySustainability() {
                   <td className="r num">{pct(p.max_drawdown, 1)}</td><td className="r num">{hours(p.observed_h)}</td>
                   <td className="small">{p.event ? `after ${hours(p.event_h)}` : "none (censored)"}</td></tr>))}</tbody></table></div>)}
           <div className="note">{d.definition.not_claimed} Launchpad pools are censored when their token graduates ({d.n_censored_by_graduation} so far).</div>
-        </Card>)}
+        </Card></div>)}
     </section>
   );
 }
