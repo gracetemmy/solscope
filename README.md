@@ -162,6 +162,10 @@ Solana mainnet RPC ─────┘  (live + backfill)    └─ FastAPI (/api
 **Hosted site.** Vercel functions cannot run a continuous collector, so the hosted copy serves a frozen export of the
 database. Every page says so and gives the export time. The SOL price, token lookups, token charts and Solana verification are still
 live. `python -m scripts.publish_site` refreshes it.
+
+On Windows, `powershell -ExecutionPolicy Bypass -File scripts/setup_tasks.ps1` automates both halves: the collector starts when
+you log in, and the public site is refreshed every hour while the PC is on (log: `logs/publish.log`). Add `-Remove` to undo it.
+Each export is split into a base file and a small file of changes, and is checked row for row before it is uploaded.
 To deploy your own: `python -m scripts.export_demo_db`, then `vercel deploy`, with `COINGECKO_API_KEY` and
 `COINGECKO_API_TIER` set as server-side environment variables.
 

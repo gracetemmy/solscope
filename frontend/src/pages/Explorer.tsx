@@ -66,7 +66,7 @@ export default function Explorer({ tokens, title, intro }: { tokens?: string; ti
           <Empty title={tokens !== undefined && !tokens ? "Your watchlist is empty" : "No launches match these filters"}>
             {tokens !== undefined && !tokens ? "Open any token and press ☆ Add to watchlist. The list is stored in this browser." : "Try clearing a filter."}</Empty>
         ) : (<>
-          <div className={`table-wrap ${loading ? "busy" : ""}`}><table className="mtable">
+          <div className={`table-wrap ${loading ? "busy" : ""}`}><table className="mtable explorer">
             <thead><tr>
               <th style={{ width: 28 }} />
               <SortTh k="symbol" label="Token" {...th} />

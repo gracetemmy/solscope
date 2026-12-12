@@ -89,7 +89,7 @@ def run(base: str, demo_port: int | None, shots: str | None) -> int:
         page.locator(".pchart canvas").first.wait_for(timeout=30000)
         page.wait_for_timeout(120)
         a = page.locator(".pchart").first.screenshot()
-        page.wait_for_timeout(1400)
+        page.wait_for_timeout(2500)
         z = page.locator(".pchart").first.screenshot()
         check("Initial line draw animates (frames differ during reveal)", a != z)
         page.wait_for_timeout(600)

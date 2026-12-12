@@ -126,7 +126,7 @@ export default function Fingerprints() {
         </Card>
       </div>
 
-      <div className="grid g2 section">
+      <div className="grid g2 section" style={{ alignItems: "start" }}>
         <Card title={<>Behaviour fingerprint radar: compare tokens <Tag k="derived" /></>} sub="Pick up to 4 launches. Values are percentile ranks within active historical launches.">
           <TokenPicker value={picked} onChange={setPicked} max={4} />
           {picked.length ? <Radar ids={picked.map((p) => p.address)} showCluster={picked.length === 1} />
@@ -138,7 +138,7 @@ export default function Fingerprints() {
         </Card>
       </div>
 
-      <div className="grid g2 section">
+      <div className="grid g2 wide section" style={{ alignItems: "start" }}>
         <Card title={<>Activity after 6h, by group <Tag k="derived" /></>} sub="Landmark analysis: only launches still trading at 6h enter, so groups are compared fairly. Groups are defined from the first 6h; outcomes are observed afterwards.">
           {sv.data ? <KMChart km={{ ...sv.data.by_cluster, landmark: true }} order={order} maxH={72} showCI={false} /> : <Skeleton h={280} />}
         </Card>

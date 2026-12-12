@@ -146,7 +146,7 @@ export default function Anomalies() {
                 <td><span className={`sev ${a.severity}`}>{SEV_ICON[a.severity]} {a.severity}</span></td></tr>))}</tbody></table></div>
           <Pager page={page} size={size} total={data.total} onPage={(p) => set({ page: String(p) })} onSize={(s) => set({ size: String(s), page: null })} />
         </>)}
-        <div className="note"><Tag k="derived" /> Detection ran on stored CoinGecko OHLCV during the last analysis run.</div>
+        <div className="note"><Tag k="derived" /> Detection ran on stored CoinGecko OHLCV during the last analysis run; liquidity drops are re-checked each time the public site is refreshed.</div>
       </Card>
 
       <Sensitivity />
@@ -166,7 +166,7 @@ function Sensitivity() {
   const rv = d.review ?? {};
   const name: Record<string, string> = { rolling_mean_x10: "Volume spike", candle_drop_50pct: "Price collapse" };
   return (
-    <div className="grid g2 section sensitivity">
+    <div className="grid g2 wide section sensitivity">
       <Card title={<>Threshold sensitivity <Tag k="derived" /></>} sub={`Events flagged in the analysed cohort (${d.cohort_launches.toLocaleString()} launches) as each threshold changes. Shipped setting highlighted.`}>
         <div className="grid g2">
           <div className="table-wrap"><table><thead><tr><th>Volume spike</th><th className="r">≥ $500</th><th className="r">≥ $1K</th><th className="r">≥ $5K</th></tr></thead>
