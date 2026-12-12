@@ -127,6 +127,8 @@ python -m scripts.run_live                          # collector + site at http:/
 Use `--launches 3000` or more to reproduce the published cohort size. `python -m scripts.probe_api` checks which endpoints
 your key can use. The database is not in this repository, because CoinGecko's API terms restrict republishing its data.
 
+On Windows you can double-click `start_solscope.bat` instead of running `scripts.run_live`.
+
 Frontend development: `cd frontend && npm install && npm run dev` (proxies `/api` to :8000). `npm run build` writes
 `frontend/dist`, which FastAPI serves.
 
